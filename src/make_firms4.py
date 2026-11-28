@@ -51,7 +51,19 @@ ANS = ["매우나쁨", "다소나쁨", "동일", "다소좋음", "매우좋음"]
 SIZES = ["소기업", "중기업"]
 SIZE_SME = {m.SMALL: 0, m.MID: 1}                                   # 실태조사(A·C)의 대상과 규모
 SIZE_OUT = {m.MICRO: 0, m.SMALL: 0, m.SMALL_ALL: 0, m.MID: 1}       # 경기전망조사(B)의 대상(매출 5억 원 초과일 때)과 규모
-NEW = ["설비투자_2024", "경기전망_2024", "채용계획인원_기대값"]
+# 더 붙이는 열(2026-11-28): 중소기업실태조사 2024의 응답 비율 표. 붙이는 대상과 방법은 설비투자 열과 같음
+# (업종별 비율과 규모별 대비가 함께 맞는 칸 비율로 뽑음. 한 칸 안에서 열끼리, 그리고 기업의 크기와 무관함). 남긴 표가 없어 자기검사만 함.
+# 해외진출 계획 표는 응답한 업체수가 달라(제조업 9,892곳) 누구에게 물은 것인지 알 수 없어 붙이지 않음.
+EXTRA = [   # (열 이름, 표 파일, [(답, 항목 코드의 끝)])
+    ("연구개발_2024", "SME_연구개발유무", [("함", "142T2514"), ("안 함", "T002")]),
+    ("수출_2024", "SME_수출여부", [("내수", "a2"), ("직접수출", "a3"), ("간접수출", "a4"), ("직접·간접 병행", "a5")]),
+    ("사업전환_최근3년", "SME_사업전환", [("완료", "a2"), ("진행 중", "a3"), ("계획 마련 중", "a4"), ("계획 없으나 의사 있음", "a5"), ("계획 없음", "a6")]),
+    ("ESG경영_2024", "SME_ESG", [("적극 도입", "a2"), ("일부 도입", "a3"), ("알지만 미도입", "a4"), ("과거 도입 현재 미추진", "a5"), ("모름", "a6")]),
+    ("주사업장보유_2024", "SME_사업장보유", [("자가", "142T2513"), ("임차", "142T2514"), ("자가·임차 병행", "142T2517")]),
+    ("대표자연령대_2024", "SME_경영자연령", [("30세 미만", "b1"), ("30대", "b2"), ("40대", "b3"), ("50대", "b4"), ("60대", "b5"), ("70세 이상", "b6")]),
+    ("대표자성별_2024", "SME_경영자성별", [("남", "1"), ("여", "2")]),
+]
+NEW = ["설비투자_2024", "경기전망_2024", "채용계획인원_기대값"] + [c for c, _, _ in EXTRA]
 # 읽는 파일과 쓰는 파일 이름. 다른 판에 붙일 때는 main(names=...)로 바꿔 줌(make_firms5.py)
 FILES = {"in": "가상기업_제조업_전국.csv", "full": "가상기업_제조업_전국_성향.csv", "public": "가상기업_제조업_전국_공개용.csv",
          "sample": "가상기업_공개용_보기300.csv", "check": "만든결과4_성향_자기검사.json", "check_public": "만든결과4_공개용_자기검사.json"}
@@ -195,7 +207,35 @@ def main(names=FILES):
         hire_ind[f["산업중분류"]] = hire_ind.get(f["산업중분류"], 0.0) + f["채용계획인원_기대값"]
         hire_size[SIZE_SME[f["기업규모"]]] += f["채용계획인원_기대값"]
         n_all[SIZE_SME[f["기업규모"]]] += 1
+    rng2 = random.Random(SEED4 + 1)   # 먼저 붙인 세 열의 값이 바뀌지 않게 따로 뽑음
+    extra_check = {}
+    for col, fname, answers in EXTRA:
+        labels = [a for a, _ in answers]
+
+        def pick(d, answers=answers, fname=fname):
+            vals = []
+            for _, suf in answers:
+                keys = [k for k in d if k.endswith(suf)]
+                assert len(keys) == 1, (fname, suf, keys)
+                vals.append(d[keys[0]])
+            return v.share(vals)
+        p_i, p_s, p_all = sme_table(fname, pick)
+        P, miss = fit_shares(N, p_i, p_s)
+        for f in t_sme:
+            i, s = f["산업중분류"], SIZE_SME[f["기업규모"]]
+            f[col] = labels[m.pick(m.cum(P[i][s] if i in P else p_s[s]), rng2.random())]
+        g_s = got(t_sme, col, lambda f: SIZES[SIZE_SME[f["기업규모"]]], labels)
+        g_i = got(t_sme, col, by_ind, labels)
+        pct = lambda p: [round(100 * x, 1) for x in p]
+        g_all = [round(100 * sum(f[col] == a for f in t_sme) / len(t_sme), 1) for a in labels]
+        extra_check[col] = {
+            "답": labels, "규모별%_[가상], [표]": {SIZES[s]: [g_s[SIZES[s]], pct(p_s[s])] for s in (0, 1)},
+            "전체%_[가상], [표]": [g_all, pct(p_all)],
+            "규모별 가장 큰 차(%p)": round(max(abs(a - b) for s in (0, 1) for a, b in zip(g_s[SIZES[s]], pct(p_s[s]))), 1),
+            "업종별 가장 큰 차(%p)": round(max(abs(a - b) for i in SME_IND if i in g_i for a, b in zip(g_i[i], pct(p_i[i]))), 1),
+            "규모별로 못 맞춘 최대 차(%p)": miss}
     check = {
+        "더 붙인 열": extra_check,
         "전체 기업 수": len(firms), "설비투자·채용 계획을 붙인 기업 수": len(t_sme), "경기전망을 붙인 기업 수": len(t_out),
         "실태조사 대상 기업 수_[가상 소기업(소상공인 제외), 가상 중기업] 대 표의 업체수(표에 있는 업종만)": [n_s, [round(x) for x in firms_s]],
         "실태조사 대상 기업 수 업종별_[가상, 표의 업체수]": {i: [sum(N[i]), round(firms_i[i])] for i in SME_IND},
