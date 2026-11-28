@@ -1,0 +1,2 @@
+98393a72ee98003f9ba137c9881a4fbd46d17a55bbce1df5cad3e62d1a4b70d2  synthetic_firms_kr_mfg_2024.csv (압축을 푼 것)
+98bd8aaf0cc1749f99f43bdb1fdac51db35c098a70a2eb98af7058ed84968898  synthetic_firms_kr_mfg_2024.csv.gz
