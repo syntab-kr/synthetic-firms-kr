@@ -85,6 +85,26 @@
 - 미리 적는 예상: 맞히지 않음.
 - 실행: python sector.py make J ; python sector.py make J ec ; (견줄 표 받은 뒤) python sector.py judge J ; python sector.py judge J ec ; python sector.py s27 J
 
+29단계(2026-11-29, 4.0판 뒤. 다음에 새로 시험하는 업종부터 씀. 이미 판정한 C·G·I·F·J·M에는 소급하지 않음):
+- 까닭: 27단계에서 「17곳 중 13곳」 경계의 판정이 씨앗에 따라 갈렸음(M 매출 13·11·13·13·13, J 매출 12·12·13·15·12, I 종사자 11·13·14·13·13).
+- 씨앗 다섯(고정, 모든 업종 같음): seed_add 0(기본)·1·2·3·4. 시도 k의 씨앗은 SEED7 + k + 1000 × seed_add. 지금 방법(A)만.
+  같은 견줄 표, 같은 P1·P2와 8단계의 판정 셋. 한 업종은 같은 표로 한 번만 시험함(씨앗을 바꿔 다시 돌려 고르지 않음).
+- 씨앗 하나의 통과 = 그 씨앗의 P1이 「통과」이고 P2가 「통과」 또는 「판정 불가(가려낼 힘 없음)」.
+- 업종 판정
+    통과       = 기본 씨앗이 통과하고, 다섯 가운데 넷 이상 통과
+    판정 불가  = 통과가 아니고, 떨어진 씨앗들의 P1이 「판정 불가」
+    통과 못 함 = 그 밖
+  (8단계 판정은 「통과」를 먼저 보고, 통과가 아닐 때만 「지역 차이 없음」 3.0%p 이하면 「판정 불가」로 둠. 그래서 한 업종 안에서 씨앗마다
+   「통과」와 「판정 불가」가 섞일 수 있음(건설업이 그랬음). 떨어진 씨앗들의 P1 판정은 견줄 표만으로 정해지므로 모두 같아야 하고, 다르면 멈춤.)
+  기본 씨앗을 요구하는 까닭: 공개하는 파일은 기본 씨앗의 판 하나라, 떨어진 판을 내지 않고 통과한 씨앗을 골라 내지도 않으려고.
+  「넷 이상」(검토 뒤 셋에서 올림): 기본 씨앗을 요구하면 「셋」은 나머지 넷 중 둘이라 경계 업종을 거르는 힘이 약함.
+- 재는 것은 같은 표·같은 방법에서 난수만 바꾼 흔들림뿐임(표나 방법의 오차는 재지 않음).
+- 쓰는 곳: 다음에 새로 시험하는 업종, 그리고 이미 판정한 업종이라도 새 연도 표로 다시 시험할 때. 이미 판정한 업종을 같은 표로 다시 판정하지 않음.
+- 보고만: 씨앗별 P1·P2 시도 수와 평균, 통과한 씨앗 가운데 가장 적은 시도 수.
+- 이미 판정한 업종에 대 본 것(보고만, 판정을 바꾸지 않음): 전문·과학·기술 서비스업은 다섯 중 넷 통과·기본 통과라 이 규칙으로도 통과.
+  정보통신업·숙박음식점업은 기본 씨앗이 떨어져 통과 못 함, 도소매·건설은 판정 불가.
+- 실행: python sector.py make L ; python sector.py judge L ; (그 뒤) python sector.py s29 L
+
 실행: python sector.py check      (읽는 법 확인: 제조업 줄이 화면에서 옮긴 표와 같은가)
       python sector.py make G     (만들고 자기검사. 견줄 표 없이 돌아감)
       python sector.py judge G    (견줄 표를 받은 뒤)
@@ -498,12 +518,68 @@ def s27(letter, seeds=4):
     print(json.dumps({x: y for x, y in out.items() if x != "k(시도별)"}, ensure_ascii=False))
 
 
+OK29 = ("통과", "통과 못 함", "판정 불가(가려낼 힘 없음)")
+
+
+def verdict29(rows):
+    """rows: [(씨앗 번호, P1 판정, P2 판정)] 다섯, 씨앗 번호 0이 기본. -> 업종 판정(맨 위 29단계 글)."""
+    assert len(rows) == 5 and sorted(sd for sd, _, _ in rows) == [0, 1, 2, 3, 4], "씨앗 다섯(0~4)이 하나씩 있어야 함"
+    assert all(p1 in OK29 and p2 in OK29 for _, p1, p2 in rows), "판정 이름이 셋 가운데 하나가 아님"
+    fail = {p1 for _, p1, _ in rows if p1 != "통과"}
+    assert len(fail) <= 1, "떨어진 씨앗들의 P1 판정이 서로 다름(견줄 표만으로 정해져야 함)"
+    ok = {sd: p1 == "통과" and p2 in ("통과", "판정 불가(가려낼 힘 없음)") for sd, p1, p2 in rows}
+    if ok[0] and sum(ok.values()) >= 4:
+        return "통과"
+    return "판정 불가" if fail == {"판정 불가(가려낼 힘 없음)"} else "통과 못 함"
+
+
+_P, _F, _N = OK29
+assert verdict29([(i, _P, _P) for i in range(4)] + [(4, _F, _P)]) == "통과"
+assert verdict29([(i, _P, _P) for i in range(3)] + [(3, _F, _P), (4, _F, _P)]) == "통과 못 함"   # 셋은 모자람
+assert verdict29([(0, _F, _P)] + [(i, _P, _P) for i in range(1, 5)]) == "통과 못 함"              # 기본 씨앗이 떨어짐
+assert verdict29([(i, _P, _N) for i in range(5)]) == "통과"                                        # P2 판정 불가는 통과로 셈
+assert verdict29([(i, _N, _P) for i in range(5)]) == "판정 불가"
+assert verdict29([(0, _N, _P), (1, _P, _P), (2, _N, _P), (3, _P, _P), (4, _P, _P)]) == "판정 불가"   # 건설업처럼 통과·판정 불가가 섞임
+for bad in ([(i, _P, _P) for i in range(4)], [(0, _P, _P)] * 5, [(i, "판정 불가?", _P) for i in range(5)], [(0, _N, _P), (1, _F, _P), (2, _P, _P), (3, _P, _P), (4, _P, _P)]):
+    try:
+        verdict29(bad)
+        raise SystemExit("잘못된 입력을 받음")
+    except AssertionError:
+        pass
+
+
+def s29(letter, seeds=4):
+    """29단계 판정. 기본 씨앗의 make·judge를 먼저 돌려 둠."""
+    load = lambda tag: json.load(io.open(os.path.join(m.HERE, "검증7_%s.json" % tag), encoding="utf-8"))
+    for sd in range(1, seeds + 1):
+        make(letter, "", sd)
+        judge(letter, "", sd)
+    tags = [(0, letter)] + [(sd, "%s_s%d" % (letter, sd)) for sd in range(1, seeds + 1)]
+    rows, detail = [], {}
+    for sd, t in tags:
+        d = load(t)
+        p1, p2 = d["P1 종사자 규모"], d["P2 매출액 규모"]
+        rows.append((sd, p1["판정(8단계 잣대)"], p2["판정(8단계 잣대)"]))
+        detail[t] = {"P1_[판정, 더 가까운 시도, 평균]": [p1["판정(8단계 잣대)"], p1["지역 차이 없음보다 작은 시도 수"], round(p1["어긋난 정도 평균(반올림 전)"], 3)],
+                     "P2_[판정, 더 가까운 시도, 평균]": [p2["판정(8단계 잣대)"], p2["지역 차이 없음보다 작은 시도 수"], round(p2["어긋난 정도 평균(반올림 전)"], 3)]}
+    passed = [t for (sd, p1, p2), (_, t) in zip(rows, tags) if p1 == "통과" and p2 in ("통과", "판정 불가(가려낼 힘 없음)")]
+    out = {"업종": SECTORS[letter][0], "29단계 판정": verdict29(rows), "통과한 씨앗 수(다섯 가운데)": len(passed),
+           "기본 씨앗": rows[0], "보고: 통과한 씨앗의 가장 적은 시도 수_[P1, P2]": [min((detail[t]["P1_[판정, 더 가까운 시도, 평균]"][1] for t in passed), default=None),
+                                                                       min((detail[t]["P2_[판정, 더 가까운 시도, 평균]"][1] for t in passed), default=None)],
+           "씨앗별": detail}
+    io.open(os.path.join(m.HERE, "검증29_%s.json" % letter), "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(json.dumps({k: v for k, v in out.items() if k != "씨앗별"}, ensure_ascii=False))
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "check":
         check_parser()
     elif cmd == "q1":
         q1(sys.argv[2])
+    elif cmd == "s29":
+        s29(sys.argv[2])
     elif cmd == "s27":
         s27(sys.argv[2])
     else:

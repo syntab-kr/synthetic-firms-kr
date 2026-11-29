@@ -4,6 +4,24 @@
 
 *Synthetic firm-level records for Korean manufacturing (2024), generated from published aggregate tables of official statistics (KOSIS). Apart from one column added in version 2.1 (see below), no firm-level source data was used; a few shape parameters that the tables cannot identify were set by assumption. Before release, cell totals (region × industry × size class) were matched to the SME Basic Statistics tables. In the released file, employee counts and sales of large-firm rows are blanked (size bands remain), so column sums cover only about 66% of employees and 30% of sales. Version 2 re-draws the legal form (corporation vs. sole proprietor) so that it depends on sales, adds an owner-sex column to the main file and an unvalidated owner-age column plus seven unvalidated micro-enterprise columns to a separate experimental file (all blank for the 19 rows in cells with fewer than 3 firms), and 1,030 template-based Korean descriptions ("personas"). Version 2.1 adds one column for corporations with 3 or more employees: a relative income band by national-pension contributions, drawn from cell shares counted from the National Pension Service workplace file (publicly released per workplace on data.go.kr, December 2024). It also adds a second narrative column that includes this band; the original narrative column is unchanged. Version 3.0 re-draws that income band within single-industry cells so that it moves with sales per employee (band counts per cell unchanged; 5,902 firms on mixed-industry fallback cells are left as in 2.1; the coupling strength is an assumption). This changes existing values (and the narrative column that includes the band), hence the major version; file names stay `_v2`, and 2.1 is at commit `7c8730f`. Version 4.0 adds a second industry in separate files: 355,406 synthetic firms in professional, scientific and technical services (KSIC section M), built the same way. It was the only one of five non-manufacturing industries tested that passed the pre-set regional size-distribution check, and only at the threshold (14 and 13 of 17 regions; the sales check falls to 11 under one of five random seeds). The income band is not available for it, and the seven micro-enterprise columns are left blank in divisions 70 and 71, which the micro-enterprise survey barely covers. Version 4.0 also rounds sales in the narratives (previously truncated) and rewords the income sentence, which changes existing narrative text. Column names and documentation are in Korean.*
 
+## 바로 쓰기 (Quickstart)
+
+내려받지 않고 파이썬(pandas)에서 바로 읽을 수 있습니다. 모든 열을 글자로 읽어야 빈칸이 0으로 바뀌지 않습니다.
+
+```python
+import pandas as pd
+url = "https://github.com/syntab-kr/synthetic-firms-kr/raw/main/data/synthetic_firms_kr_mfg_2024_v2.csv.gz"
+df = pd.read_csv(url, compression="gzip", encoding="utf-8-sig", dtype=str, keep_default_na=False)
+print(df.shape)   # (611107, 22)
+```
+
+- 전문·과학·기술 서비스업은 파일 이름만 `synthetic_firms_kr_scitech_2024_v4.csv.gz`로 바꾸십시오.
+- 저장소를 받았다면 파이썬 표준 라이브러리만 쓰는 예제가 있습니다.
+  - `python examples/01_load_and_summary.py`: 불러오기와 기업규모·시도별 수
+  - `python examples/02_pick_example_firms.py 식료품 소상공인`: 교육자료·설문 시험용 예시 기업 고르기
+  - `python examples/03_sampling_practice.py`: 층화 표본 뽑기와 가중치 연습
+- 영어 열 사전은 `docs/data_dictionary_en.md`입니다(R로 읽는 법 포함, R 코드는 시험하지 않았습니다). 인용은 저장소 오른쪽의 「Cite this repository」(`CITATION.cff`)를 쓰십시오.
+
 ## 판 4.0 (2026-11-29)에서 바뀐 것
 
 - **업종을 하나 더했습니다: 전문·과학·기술 서비스업(표준산업분류 M, 중분류 70~73) 가상 기업 355,406곳.** 제조업과 따로 둔 파일 둘(본판·실험 열)과 예시 40곳입니다(아래 「파일」). 제조업 본판·실험 열 파일은 3.0·3.1과 지문까지 같습니다.
@@ -125,6 +143,9 @@
 | `src/datagokr/` | (2.1판) 국민연금 가입 사업장 자료에서 센 칸 집계(사업장 30곳 이상인 칸의 구간별 사업장 수). 원자료는 싣지 않음 |
 | `src/읽은표_KOSIS_중소기업기본통계_2024.txt` | KOSIS 화면에서 옮겨 적은 표(제조업 줄만). 옮긴 숫자가 API로 받은 값과 같은지 `src/check_txt.py`로 대조함 |
 | `docs/방법과_검증.md` | 만든 방법, 견줘 본 것과 통과하지 못한 것, 한계. 2판에서 더한 것은 10절, 4.0판에서 더한 것은 11절 |
+| `examples/` | 표준 라이브러리만 쓰는 예제 셋(불러오기, 예시 기업 고르기, 표본설계 연습) |
+| `docs/data_dictionary_en.md` | 영어 열 사전(Data dictionary in English) |
+| `CITATION.cff` | 인용 정보(깃허브의 「Cite this repository」) |
 | `LICENSE`, `LICENSE-DATA.md` | 이용 조건(코드 MIT, 가상 기업 자료·문서·`src/datagokr/` 칸 집계 CC BY 4.0, KOSIS 표는 별도) |
 
 ## 열 설명 — 본판
