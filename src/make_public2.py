@@ -13,7 +13,7 @@ import make_firms4 as f4
 OUTDIR = os.path.join(m.HERE, "공개준비", "2판")
 SRC_MAIN = "가상기업_제조업_2024_조직형태_대표자.csv"   # 14단계 판(새 뼈대 + 대표자 성별)
 SRC_EXP = "가상기업_제조업_2024_소상공인2.csv"          # 17단계 판(나이 제약 뒤)
-SRC_INCOME = "가상기업_제조업_2024_소득수준.csv"     # 23단계(2.1판): 법인 종사자 3명 이상에만, make_firms15.py cells 로 같은 값
+SRC_INCOME = "가상기업_제조업_2024_소득수준_엮음.csv"   # 3.0판: 24단계(칸 안에서 1인당 매출과 엮은 값), 법인 종사자 3명 이상에만. make_firms15.py cells → make_firms16.py 로 같은 값
 SEVEN = ["사업장운영장소", "창업형태", "창업동기", "사업장점유형태", "전자상거래실적", "향후운영계획", "승계여부"]
 
 
@@ -47,7 +47,7 @@ def build(income):
 
 
 def main():
-    income = {r["번호"]: r["소득수준_연금고지액"] for r in read(SRC_INCOME)}
+    income = {r["번호"]: r["소득수준_연금고지액_엮음"] for r in read(SRC_INCOME)}
     out_main, out_exp, few, cell_n, cols1 = build(income)
     os.makedirs(OUTDIR, exist_ok=True)
     for name, data in (("가상기업_제조업_2024_본판.csv", out_main), ("가상기업_제조업_2024_실험열.csv", out_exp)):
