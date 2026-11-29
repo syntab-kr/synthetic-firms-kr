@@ -4,6 +4,17 @@
 
 *Synthetic firm-level records for Korean manufacturing (2024), generated from published aggregate tables of official statistics (KOSIS). Apart from one column added in version 2.1 (see below), no firm-level source data was used; a few shape parameters that the tables cannot identify were set by assumption. Before release, cell totals (region × industry × size class) were matched to the SME Basic Statistics tables. In the released file, employee counts and sales of large-firm rows are blanked (size bands remain), so column sums cover only about 66% of employees and 30% of sales. Version 2 re-draws the legal form (corporation vs. sole proprietor) so that it depends on sales, adds an owner-sex column to the main file and an unvalidated owner-age column plus seven unvalidated micro-enterprise columns to a separate experimental file (all blank for the 19 rows in cells with fewer than 3 firms), and 1,030 template-based Korean descriptions ("personas"). Version 2.1 adds one column for corporations with 3 or more employees: a relative income band by national-pension contributions, drawn from cell shares counted from the National Pension Service workplace file (publicly released per workplace on data.go.kr, December 2024). It also adds a second narrative column that includes this band; the original narrative column is unchanged. Version 3.0 re-draws that income band within single-industry cells so that it moves with sales per employee (band counts per cell unchanged; 5,902 firms on mixed-industry fallback cells are left as in 2.1; the coupling strength is an assumption). This changes existing values (and the narrative column that includes the band), hence the major version; file names stay `_v2`, and 2.1 is at commit `7c8730f`. Column names and documentation are in Korean.*
 
+## 판 3.1 (2026-11-29)에서 바뀐 것
+
+- 예시 기업 묶음 `data/persona_examples_by_industry_240.csv`를 더했습니다. 업종마다 소상공인 4 · 소기업 3 · 중기업 2 · 중소기업 외 1곳(모자라면 작은 규모에서 채움), 24개 업종 240곳의 속성 몇 가지와 서술입니다. 담배는 쓸 수 있는 줄이 「소기업(합침)」뿐이라 빠졌고, 업종 미상과 3곳 미만인 칸의 줄은 뽑지 않았습니다.
+- 교육자료 예시나 설문 미리 시험에 바로 고를 수 있게 만든 것입니다. 3.0의 본판·실험 열 값만 문장 틀에 채운 것이고, 다른 파일은 3.0과 같습니다(파일만 더해 작은 번호).
+- 240곳은 업종을 고르게 뽑은 것이라 전체 기업의 구성과 다릅니다. 이 묶음으로 비율을 세지 마십시오.
+- 뽑은 법: 씨앗 26. 업종 안에서 규모마다 무작위로 뽑고, 모자란 수는 소상공인 → 소기업(소상공인 제외) → 중기업 차례로 채웠습니다. 「3곳 미만인 칸」은 시도 × 업종 × 기업규모 칸입니다.
+- 열과 빈칸: `매출액_백만원`은 백만 원 단위이고 큰 기업 줄(중소기업 외)은 비어 있으며 `종사자수` 대신 `종사자규모` 구간이 들어 있습니다. `연구개발_2024`·`수출_2024`는 소기업(소상공인 제외)·중기업에만 있습니다(1판부터 그 대상). `소득수준_연금고지액`은 법인이고 종사자 3명 이상인 줄에만 있습니다. 빈칸은 「없음」이나 「안 함」이 아니라 그 열을 붙이지 않은 것입니다.
+- 서술과 열: 서술은 `서술_소득수준포함`과 같은 글입니다. 서술에는 대표자·창업·계획·설비투자처럼 표에 없는 속성이 들어 있고, 연구개발·수출은 서술에 쓰지 않았습니다. 서술의 「소기업」은 `소기업(소상공인 제외)`, 「중소기업이 아닌 큰 기업」은 `중소기업 외`, 「중간쯤」은 `가운데`입니다. 서술의 매출은 천만 원 아래를 버린 값이라(예: 2,800만 원 → 「2천만 원쯤」) 정확한 값은 열을 보십시오.
+- 기업규모는 중소기업기본통계의 규모(업종별 매출 등 법정 기준)라 종사자 수만으로 정해지지 않습니다. 그래서 종사자가 적은 「중소기업 외」나 매출이 큰 「소상공인」이 있습니다.
+- 소득 문장(「비슷한 법인들의 비율로 뽑고 1인당 매출과 엮은 추정값」)은 모든 법인에 같은 꼴로 붙습니다. 큰 기업 줄은 공개 파일에서 매출이 비어 있지만 엮을 때는 비우기 전 값을 썼고, 업종이 섞인 굵은 칸으로 붙은 기업은 엮지 않았습니다. 이 구간은 그 기업 직원의 임금을 잰 값이 아닙니다.
+
 ## 판 3.0 (2026-11-29)에서 바뀐 것
 
 - 실험 열 파일의 `소득수준_연금고지액`을 업종이 하나인 칸(시도 × 업종 × 규모, 업종 × 규모) 안에서 1인당 매출과 엮어 다시 골랐습니다. 칸마다 세 구간의 기업 수는 2.1과 같고 「누가 어느 구간인가」만 바뀌었습니다(117,778곳 가운데 67,514곳). 업종이 섞인 굵은 칸(시도 × 규모, 규모)으로 붙은 5,902곳은 다시 고르지 않아, 업종별 점수와 검증(업종 순위 상관 0.805)이 그대로입니다. 엮는 세기는 정할 표가 없어 가정입니다.
@@ -65,6 +76,7 @@
 |---|---|
 | `data/synthetic_firms_kr_mfg_2024_v2.csv.gz` | **본판**. 가상 기업 611,107줄(UTF-8, 압축을 풀면 약 89MB) |
 | `data/synthetic_firms_kr_mfg_2024_v2_experimental.csv.gz` | **실험 열 파일**. 같은 611,107줄의 `번호`와 열 아홉 개(검증하지 못한 여덟 개와, 2.1판에서 더한 `소득수준_연금고지액`). 본판과 `번호`로 잇습니다 |
+| `data/persona_examples_by_industry_240.csv` | (3.1판) 업종별 예시 기업 240곳: 번호, 시도, 업종, 규모, 조직형태, 종사자 수(큰 기업은 구간), 매출, 업력, 연구개발, 수출, 소득 수준, 서술(`서술_소득수준포함`과 같은 글) |
 | `data/persona_narratives_v2_1030.csv` | 1,030곳의 한 문단 서술(아래 「서술」). 2.1판에서 `서술_소득수준포함` 열을 더함 |
 | `data/sample_300_v2.csv` | 본판의 보기 300줄(앞 280줄과 큰 기업 줄 20줄, 1판의 보기와 같은 번호) |
 | `data/SHA256SUMS.txt` | 위 파일들의 지문 |
@@ -244,6 +256,7 @@ python make_firms16.py
 python make_public2.py
 python persona_check.py
 python persona_write.py
+python persona_sample.py
 ```
 
 - `make_firms5.py`는 1판 파일(`가상기업_제조업_2024_공개용.csv`)을 만듭니다(1분쯤).
@@ -253,6 +266,7 @@ python persona_write.py
 |---|---|
 | `src/공개준비/2판/가상기업_제조업_2024_본판.csv` | `synthetic_firms_kr_mfg_2024_v2.csv.gz`를 푼 것 |
 | `src/공개준비/2판/가상기업_제조업_2024_실험열.csv` | `synthetic_firms_kr_mfg_2024_v2_experimental.csv.gz`를 푼 것(2.1판) |
+| `src/페르소나_예시묶음_업종별10.csv`(저장소에 싣지 않음, `persona_sample.py`가 만듦) | `persona_examples_by_industry_240.csv`(이름만 다름, 3.1판) |
 | `src/페르소나_서술_1000.csv` | `persona_narratives_v2_1030.csv`(이름만 다름, 2.1판) |
 | (스크립트가 만들지 않음) | `sample_300_v2.csv`: 본판에서 1판 보기(`make_firms5.py`가 만드는 `가상기업_제조업_2024_공개용_보기300.csv`)와 같은 번호의 300줄을 같은 차례로 뽑은 것 |
 
@@ -267,7 +281,7 @@ python persona_write.py
 - 가상 기업 자료(`data/`)와 문서, `src/datagokr/`의 칸 집계: CC BY 4.0. 코드(`src/`의 `.py`, `.mjs`): MIT. 칸 집계를 쓰실 때는 원자료의 출처(국민연금공단, 공공데이터포털)도 함께 밝혀 주십시오.
 - `src/kosis_raw/`와 `src/읽은표_…txt`의 표에는 위 조건이 적용되지 않습니다. KOSIS에서 받은 통계표이고 [KOSIS 통계정보 이용지침](https://kosis.kr/serviceInfo/useGuide.do)을 따릅니다. 지침의 요지는 출처를 밝힐 것, 수치와 뜻을 바꿔 배포하지 말 것, 개인·사업체를 알아낼 목적으로 다른 정보와 잇지 말 것입니다. 표마다 작성기관이 다릅니다(위 표의 기관 코드). 쓰시기 전에 지침 원문을 확인하십시오. 두 문서에 옮겨 적은 통계 수치(표의 값이라고 적은 것)도 각 통계의 것이며 CC BY 4.0의 대상이 아닙니다. 어느 표의 값인지는 `docs/방법과_검증.md` 7절에 있습니다.
 - **이 자료는 통계 수치를 그대로 옮긴 것이 아니라 집계표(2.1판의 한 열은 공개 사업장 자료의 칸 비율)에 맞춰 합성한 자료**입니다.
-- 쓰실 때의 표기 예: 「synthetic-firms-kr 3.0, syntab-kr, https://github.com/syntab-kr/synthetic-firms-kr, CC BY 4.0. 가상 기업 자료이며 통계가 아님. 재료로 쓴 자료: KOSIS 국가통계포털의 중소기업기본통계·중소기업실태조사·소상공인실태조사(중소벤처기업부), 기업활동조사·전국사업체조사(국가데이터처), 중소기업경기전망조사(중소기업중앙회), 공공데이터포털의 국민연금 가입 사업장 내역(국민연금공단), 2026-11 조회.」 고쳐 쓰셨다면 고쳤다는 것도 함께 적어 주십시오.
+- 쓰실 때의 표기 예: 「synthetic-firms-kr 3.1, syntab-kr, https://github.com/syntab-kr/synthetic-firms-kr, CC BY 4.0. 가상 기업 자료이며 통계가 아님. 재료로 쓴 자료: KOSIS 국가통계포털의 중소기업기본통계·중소기업실태조사·소상공인실태조사(중소벤처기업부), 기업활동조사·전국사업체조사(국가데이터처), 중소기업경기전망조사(중소기업중앙회), 공공데이터포털의 국민연금 가입 사업장 내역(국민연금공단), 2026-11 조회.」 고쳐 쓰셨다면 고쳤다는 것도 함께 적어 주십시오.
 
 ## 만든 사람
 
