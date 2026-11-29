@@ -20,6 +20,15 @@
 떨어지면: 그 결과를 적고 같은 재료로 엮는 꼴을 바꿔 다시 재지 않음.
 뒤에 할 것(이 파일 밖): 10~12단계 열(대표자·재무)은 조직형태를 쓰므로 새 뼈대 위에서 다시 만들어야 함.
 
+28단계(2026-11-29, 전문·과학·기술 서비스업 M. SYNTH_SECTOR=M. B002의 M 줄을 받기 전에 적어 커밋함. 제조업은 위 글 그대로):
+- 맞춤: C002의 M 줄. 조직형태 표(A002)와 같은 네 묶음(소기업·소상공인제외·중소기업·중소기업외)의 개인·법인이 가려져 있어,
+  27단계 sector.fill_org와 같은 가정(묶음 사이 합, 끝까지 남는 「중소기업외 개인 = 0」)으로 채워 맞춤. 채운 묶음은 메모에 남김.
+- V1(B002의 M 줄): 공표된 칸(가려지지 않아 채우지 않은 칸)만 견줌. 통과 = 견줄 수 있는 규모 칸이 2개 이상이고 그 칸 모두에서 본판이 표에 더 가까우며
+  M 전체(견준 칸을 종사자 수로 가중)에서도 더 가까움. 판정 불가 = 견줄 칸이 2개 미만이거나, 그 칸 모두에서 |B0 − 표| < 0.5%p.
+  (제조업의 「네 칸 중 세 칸」은 M에서 견줄 칸이 둘뿐이라 쓸 수 없어 이렇게 정함.)
+- V2·V3(국세통계 부가세)는 업태가 「서비스업」 하나라 M 줄이 없어 쓰지 않음. 그래서 M의 조직형태는 V1로만 판정함(제조업보다 약한 검증).
+- 떨어지면: 제조업과 같이 결과를 적고 엮는 꼴을 바꿔 다시 재지 않음.
+
 실행: python make_firms9.py fit | judge
 """
 import bisect, collections, csv, io, json, math, os, random, sys
@@ -29,7 +38,7 @@ import validate2 as v
 import make_firms6 as s6
 
 SEED9 = m.SEED + 9
-IN, OUT = "가상기업_제조업_2024_성향.csv", "가상기업_제조업_2024_조직형태.csv"
+IN, OUT = s6.PREFIX + "_성향.csv", s6.PREFIX + "_조직형태.csv"
 ND = NormalDist()
 S4 = s6.S4
 NO_V1, NO_DIST = 0.5, 2.0
@@ -77,7 +86,23 @@ def share(firms, col, g):
     return c / t if t else None
 
 
-def targets(name, tbl):
+def targets(name, tbl, filled=None):
+    if s6.SECTOR == "M":   # 28단계: 가린 묶음을 묶음 사이 합으로 채움(맨 위 글)
+        import sector as sc
+        nat = sc.br11({"C002": "C001", "B002": "B001"}[name[-4:]], "M")["전국"]["C"]
+        rows = []
+        for kind, val in sc.raw(name[-4:] + "_M", "M").values():
+            if kind == "소계":
+                hit = [k for k, x in nat.items() if x is not None and abs(float(x) - float(val)) < 0.5]
+                assert len(hit) == 1, ("묶음을 정하지 못함", name, val, hit)
+                rows.append([hit[0], val, "0", "0"])
+            else:
+                rows[-1][{"개인기업": 2, "법인기업": 3}[kind]] = val
+        masked = {r[0] for r in rows if "*" in r}
+        sc.fill_org(rows)
+        if filled is not None:
+            filled.update(masked)
+        return {r[0]: float(r[3]) / float(r[1]) for r in rows if r[0] in S4 and float(r[1]) > 0}
     d = s6.nested(name, tbl)
     return {g: d[(g, "법인기업")] / d[(g, "소계")] for g in S4 if d.get((g, "법인기업")) is not None and d.get((g, "소계"))}
 
@@ -93,9 +118,10 @@ def fit():
     firms = load()
     before = {g: share(firms, "매출액_백만원", g) for g in S4}
     cells = prepare(firms)
-    T = targets("BR11_C002", "DT_BR11_C002")
+    filled = set()
+    T = targets("BR11_C002", "DT_BR11_C002", filled)
     w = {g: 0.0 for g in S4}
-    note = {}
+    note = {"채운 묶음(M)": sorted(filled)} if filled else {}
     for g in S4:
         if g not in T:
             note[g] = "표 없음, 0"
@@ -115,7 +141,7 @@ def fit():
     made = {"w": {g: round(x, 3) for g, x in w.items()}, "맞춤 메모": note,
             "법인 매출 비중(%)_[다시 고르기 전, 뒤, 표]": {g: [round(100 * before[g], 1), round(100 * share(firms, "매출액_백만원", g), 1), round(100 * T[g], 1) if g in T else None] for g in S4},
             "법인 수(바뀌면 안 됨)": sum(f["조직형태"] == "법인기업" for f in firms)}
-    io.open(os.path.join(m.HERE, "만든결과9_조직형태.json"), "w", encoding="utf-8").write(json.dumps(made, ensure_ascii=False, indent=1))
+    io.open(os.path.join(m.HERE, "만든결과9_조직형태.json" if s6.SECTOR == "C" else "만든결과28_M_조직형태.json"), "w", encoding="utf-8").write(json.dumps(made, ensure_ascii=False, indent=1))
     cols = [c for c in firms[0] if not c.startswith("_")]
     with io.open(os.path.join(m.HERE, OUT), "w", encoding="utf-8-sig", newline="") as fp:
         wr = csv.DictWriter(fp, fieldnames=cols, extrasaction="ignore")
@@ -162,17 +188,22 @@ def judge():
     for f in new:
         f["종사자수"], f["매출액_백만원"] = int(f["종사자수"]), int(f["매출액_백만원"])
         f["_g"] = s6.size4(f)
-    TB = targets("BR11_B002", "DT_BR11_B002")
+    filled = set()
+    TB = targets("BR11_B002", "DT_BR11_B002", filled)
     rows = {}
     for g in S4:
-        if g in TB:
+        if g in TB and g not in filled:   # 28단계 M: 채운 칸은 견주지 않음(제조업은 채운 칸이 없음)
             a, b = share(new, "종사자수", g), share(base, "종사자수", g)
             rows[g] = [round(100 * a, 2), round(100 * b, 2), round(100 * TB[g], 2)]
     wins = sum(abs(x[0] - x[2]) < abs(x[1] - x[2]) for x in rows.values())
-    tot = lambda fs: 100 * sum(f["종사자수"] for f in fs if f["조직형태"] == "법인기업") / sum(f["종사자수"] for f in fs)
+    tot = lambda fs: 100 * sum(f["종사자수"] for f in fs if f["조직형태"] == "법인기업" and f["_g"] in rows) / sum(f["종사자수"] for f in fs if f["_g"] in rows)   # 견준 칸만(제조업은 네 칸 모두)
     v1_all = [round(tot(new), 2), round(tot(base), 2)]
     no = all(abs(x[1] - x[2]) < NO_V1 for x in rows.values())
-    v1 = {"판정": "판정 불가" if no else "통과" if wins >= 3 else "통과 못 함", "본판이 더 가까운 규모 수": wins, "규모 수": len(rows),
+    if s6.SECTOR == "M":
+        verdict = "판정 불가" if no or len(rows) < 2 else "통과" if wins == len(rows) else "통과 못 함"
+    else:
+        verdict = "판정 불가" if no else "통과" if wins >= 3 else "통과 못 함"
+    v1 = {"판정": verdict, "본판이 더 가까운 규모 수": wins, "규모 수": len(rows), "견주지 않은 채운 칸": sorted(filled),
           "법인 종사자 비중(%)_[본판, B0, 표]": rows, "제조업 전체 법인 종사자 비중(%)_[본판, B0]": v1_all,
           "메모": "제조업 전체의 표 값은 규모별 표를 종사자 수로 합쳐 비교함"}
     # 제조업 전체: 규모별 표 비율을 가상의 규모별 종사자 수로 가중해 합침
@@ -192,10 +223,13 @@ def judge():
         verdict = "판정 불가" if db < NO_DIST else "통과" if dm < db and (db - dm) >= db / 3 else "통과 못 함"
         return {"판정": verdict, "분포 거리(%p)_[본판, B0]": [round(dm, 2), round(db, 2)], "칸": [b[0] for b in bins],
                 "본판%": [round(100 * x, 1) for x in pm], "B0%": [round(100 * x, 1) for x in pb], "표%": [round(100 * x, 1) for x in tp]}
-    v2 = vcheck("NTS_VAT_법인_2024", "과세표준규모별", V2_BINS, "법인기업")
-    v3 = vcheck("NTS_VAT_개인_2023", "과세표준규모별", V3_BINS, "개인기업")   # 이 표는 2024년 값이 없어(KOSIS 오류 30) 2023년을 씀(받을 때 고침)
+    if s6.SECTOR == "M":   # 28단계: 국세통계에 M 업태가 없음
+        v2 = v3 = {"판정": "쓰지 않음(국세통계 업태가 「서비스업」 하나라 M 줄 없음)"}
+    else:
+        v2 = vcheck("NTS_VAT_법인_2024", "과세표준규모별", V2_BINS, "법인기업")
+        v3 = vcheck("NTS_VAT_개인_2023", "과세표준규모별", V3_BINS, "개인기업")   # 이 표는 2024년 값이 없어(KOSIS 오류 30) 2023년을 씀(받을 때 고침)
     out = {"V1 법인 종사자 비중(B002)": v1, "V2 법인 부가세 과세표준 분포": v2, "V3 개인 일반사업자 부가세 과세표준 분포(반기 1억 이상)": v3}
-    io.open(os.path.join(m.HERE, "검증13_조직형태.json"), "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
+    io.open(os.path.join(m.HERE, "검증13_조직형태.json" if s6.SECTOR == "C" else "검증28_M_조직형태.json"), "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
     print("ok", v1["판정"], v2["판정"], v3["판정"])
 
 

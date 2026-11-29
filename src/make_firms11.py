@@ -22,7 +22,7 @@ import make_firms6 as s6
 import persona_check as pc
 
 SEED11 = m.SEED + 12
-IN, OUT = "가상기업_제조업_2024_소상공인.csv", "가상기업_제조업_2024_소상공인2.csv"
+IN, OUT = s6.PREFIX + "_소상공인.csv", s6.PREFIX + "_소상공인2.csv"
 AGES = ["30세 미만", "30대", "40대", "50대", "60세 이상"]
 MID_AGE = {"30세 미만": 25, "30대": 35, "40대": 45, "50대": 55, "60세 이상": 67}
 LIMIT = 0.1
@@ -91,7 +91,7 @@ def main():
            "S1 판정": "통과" if max(s1.values()) <= LIMIT else "통과 못 함", "뒤 비율(%)": s1,
            "업력 구간별 대표자 평균 나이(구간 가운데 값)_[전, 뒤]": {y: [m0[y], mean_by(micro)[y]] for y in m.AGE},
            "R3 집에서 5명 이상(바꾸지 않음)": sum(1 for f in micro if "R3" in pc.rules(f))}
-    io.open(os.path.join(m.HERE, "만든결과11_나이업력.json"), "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
+    io.open(os.path.join(m.HERE, "만든결과11_나이업력%s.json" % s6.SUF), "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
     with io.open(os.path.join(m.HERE, OUT), "w", encoding="utf-8-sig", newline="") as fp:
         w = csv.DictWriter(fp, fieldnames=list(firms[0].keys()))
         w.writeheader()

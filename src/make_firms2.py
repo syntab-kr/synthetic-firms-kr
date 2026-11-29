@@ -34,11 +34,12 @@ def bisect_solve(f, lo, hi, target, n=80):
     return (lo + hi) / 2
 
 
-def tilt(q, means, target):
-    """분포 q의 모양을 되도록 지키면서 평균이 target이 되게 기울임. (기울인 분포, 맞췄는지)"""
+def tilt(q, means, target, log=False):
+    """분포 q의 모양을 되도록 지키면서 평균이 target이 되게 기울임. (기울인 분포, 맞췄는지)
+    log=True면 구간 평균의 로그로 기울임(9단계 후보. 작은 구간 사이가 더 많이 움직임). 기본은 그대로."""
     idx = [i for i, w in enumerate(q) if w > 0 and means[i] is not None]
     top = max(means[i] for i in idx)
-    x = {i: means[i] / top for i in idx}
+    x = {i: math.log(means[i]) / math.log(top) if log and top > 1 else means[i] / top for i in idx}
 
     def mean_at(lam):
         mx = max(lam * x[i] for i in idx)
@@ -55,6 +56,20 @@ def tilt(q, means, target):
         out[i] = q[i] * math.exp(lam * x[i] - mx)
     s = sum(out)
     return [v / s for v in out], ok
+
+
+def shift_1(q, odds):
+    """27단계 B″: 1~4명 몫(앞 두 칸 합)은 그대로 두고, 그 안의 「1인 : 2~4인」 오즈만 odds배로 바꿈. 기울인 뒤에 씀(기울이기가 지우지 않게)."""
+    assert odds > 0 and math.isfinite(odds), ("오즈비가 양의 유한수가 아님", odds)   # 0·음수·NaN·무한대는 k 계산에서 걸러야 함
+    a, b = q[0], q[1]
+    if a <= 0 or b <= 0 or odds == 1:
+        return list(q)
+    o = a / b * odds
+    return [(a + b) * o / (1 + o), (a + b) / (1 + o)] + list(q[2:])
+
+
+assert shift_1([0.6, 0.2, 0.2], 1) == [0.6, 0.2, 0.2]
+assert all(abs(x - y) < 1e-12 for x, y in zip(shift_1([0.6, 0.2, 0.2], 1 / 3), [0.4, 0.4, 0.2]))
 
 
 _cache = {}
@@ -138,7 +153,7 @@ def num(v):
         return None   # X(가림) 같은 글자
 
 
-def big_firm_shape():
+def big_firm_shape(sector="C", codes=None):
     """기업활동조사(50인 이상·자본금 3억 원 이상 회사법인, 전국 2024)에서 업종별 꼬리 지수 alpha와
     크기–매출 관계 beta를 추정. 대상에 중기업이 섞여 있어 "큰 기업의 모양"의 근사임."""
     n = json.load(io.open(os.path.join(RAW, "EP_기업체수.json"), encoding="utf-8"))
@@ -171,11 +186,11 @@ def big_firm_shape():
         beta = sum((a - mx) * (b - my) for a, b in bp) / sum((a - mx) ** 2 for a, _ in bp)
         return min(max(alpha, ALPHA_RANGE[0]), ALPHA_RANGE[1]), beta
 
-    base = fit("C")
-    assert base is not None, "제조업 전체의 큰 기업 모양을 추정하지 못함"
+    base = fit(sector)
+    assert base is not None, "업종 전체의 큰 기업 모양을 추정하지 못함"
     shape, own = {}, 0
-    for code in m.NAMES:
-        got = fit("C" + code)
+    for code in (codes or m.NAMES):
+        got = fit(sector + code)
         own += got is not None
         shape[code] = got or base
     return shape, base, own
@@ -234,12 +249,13 @@ def with_unknown(rows3):
     return rows3, "안 만듦: " + (why or "묶음의 합계가 0 이하이거나 가려짐")
 
 
-def generate(rows3=None, seed=SEED2, region="경기", unknown=False, sal_mult=None):
+def generate(rows3=None, seed=SEED2, region="경기", unknown=False, sal_mult=None, model=None, shapes=None, emp_log=False, emp_odds=None):
     """unknown: 가려진 업종을 묶음으로 만들지. sal_mult: 매출 규모 8칸에 곱할 배수(그 시도 전체에 하나). 둘 다 3단계에서 씀."""
-    T = m.load()
-    model = m.Model(T)
+    if model is None:   # model·shapes를 주면 다른 업종에도 씀(sector.py)
+        T = m.load()
+        model = m.Model(T)
     n_rows, e_rows, s_rows = rows3 or tuple(m.a001_rows(T[t], "경기") for t in ("A001", "B001", "C001"))
-    shape, base_shape, own = big_firm_shape()
+    shape, base_shape, own = shapes or big_firm_shape()
     rng = random.Random(seed)
     firms, notes = [], {"목표 평균에 못 맞춘 칸": [], "합계를 못 맞춘 칸": [], "가려져 만들지 못한 업종": [], "다시 뽑은 칸": [], "업종 따로 모양을 잡은 큰 기업 업종 수": own,
                         "큰 기업 모양(제조업 전체) alpha, beta": [round(v, 3) for v in base_shape]}
@@ -257,7 +273,9 @@ def generate(rows3=None, seed=SEED2, region="경기", unknown=False, sal_mult=No
             r = m.ROW[cls]
             big = cls in (m.OUT, m.MID_UP)
             if not big:
-                pe, ok1 = tilt(model.emp_n[r], model.emp_mean[r], E / n)
+                pe, ok1 = tilt(model.emp_n[r], model.emp_mean[r], E / n, emp_log)
+                if emp_odds is not None:   # 27단계 B″: 기울인 뒤 1인:2~4인 오즈만 바꿈. 평균의 작은 어긋남은 아래 합계 맞추기가 흡수
+                    pe = shift_1(pe, emp_odds)
                 ps, ok2 = tilt(model.sal_n[r] if sal_mult is None else [a * b for a, b in zip(model.sal_n[r], sal_mult)],
                                model.sal_mean[r], S / 100 / n)
                 if not (ok1 and ok2):

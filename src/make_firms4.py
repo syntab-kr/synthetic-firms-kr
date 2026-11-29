@@ -47,6 +47,27 @@ import validate2 as v
 SEED4 = m.SEED + 4
 SME_IND = ["10", "11", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34"]
 SBHI_IND = [c for c in SME_IND if c != "19"]
+# 28단계: 업종 설정(기본은 제조업 그대로). SYNTH_SECTOR=M 이면 전문·과학·기술 서비스업의 표 줄을 씀.
+#   실태조사: M 전체 a77, M 안의 소기업·중기업 a78·a79, 중분류 70~73 = a80~a83.
+#   경기전망: 중분류 줄이 없어 M(c3206) 하나를 네 중분류에 같이 쓰고, 규모 대비는 비제조업 전체의 소기업·중기업(c11·c12),
+#            조사가 소기업을 섞은 비율(lam)은 비제조업 전체(c)로 구함. 대상 문턱(매출 5억 원 초과)은 제조업과 같게 둠(가정).
+SECTOR = os.environ.get("SYNTH_SECTOR", "C")
+SME_ROWS = {code: "a%d" % (14 + i) for i, code in enumerate(SME_IND)}
+SME_SIZE, SME_ALL = ("a12", "a13"), "a11"
+SME_CHECK = {"a14": "식료품", "a29": "전자", "a37": "수리"}
+SBHI_ROWS = {code: "b4%02d" % (i + 1) for i, code in enumerate(SBHI_IND)}
+SBHI_SIZE, SBHI_ALL, SBHI_MIX = ("b31", "b32"), "b", "b"
+SBHI_CHECK = {"15340a.b401": "식료품", "15340a.b415": "전자", "15340a.b423": "수리"}
+MIX_SHOW = ("10", "25", "26", "29")
+if SECTOR == "M":
+    SME_IND = SBHI_IND = ["70", "71", "72", "73"]
+    SME_ROWS = {"70": "a80", "71": "a81", "72": "a82", "73": "a83"}
+    SME_SIZE, SME_ALL = ("a78", "a79"), "a77"
+    SME_CHECK = {"a77": "전문 과학", "a80": "연구개발", "a83": "기타 전문"}
+    SBHI_ROWS = dict.fromkeys(SBHI_IND, "c3206")
+    SBHI_SIZE, SBHI_ALL, SBHI_MIX = ("c11", "c12"), "c3206", "c"
+    SBHI_CHECK = {"15340a.c3206": "전문 과학", "15340a.c11": "소기업", "15340a.c12": "중기업"}
+    MIX_SHOW = ("70", "71", "72", "73")
 ANS = ["매우나쁨", "다소나쁨", "동일", "다소좋음", "매우좋음"]
 SIZES = ["소기업", "중기업"]
 SIZE_SME = {m.SMALL: 0, m.MID: 1}                                   # 실태조사(A·C)의 대상과 규모
@@ -74,11 +95,11 @@ def sme_table(name, pick):
     by = {}
     for r in v.load(name):
         by.setdefault(r["C1"], {})[r["C2"]] = v.num(r["DT"]) or 0.0
-        if r["C1"] in ("a14", "a29", "a37"):
-            assert {"a14": "식료품", "a29": "전자", "a37": "수리"}[r["C1"]] in r["C1_NM"], r["C1_NM"]
-        if r["C1"] in ("a12", "a13"):
-            assert r["C1_NM"] == SIZES[int(r["C1"][2]) - 2]
-    return ({code: pick(by["a%d" % (14 + i)]) for i, code in enumerate(SME_IND)}, [pick(by["a12"]), pick(by["a13"])], pick(by["a11"]))
+        if r["C1"] in SME_CHECK:
+            assert SME_CHECK[r["C1"]] in r["C1_NM"], r["C1_NM"]
+        if r["C1"] in SME_SIZE:
+            assert r["C1_NM"] == SIZES[SME_SIZE.index(r["C1"])]
+    return ({code: pick(by[SME_ROWS[code]]) for code in SME_IND}, [pick(by[x]) for x in SME_SIZE], pick(by[SME_ALL]))
 
 
 def sbhi_table():
@@ -88,11 +109,11 @@ def sbhi_table():
         if r["ITM_NM"] in ANS:
             acc.setdefault(r["C1"], [0.0] * 5)[ANS.index(r["ITM_NM"])] += v.num(r["DT"]) or 0.0
             months.add(r["PRD_DE"])
-            if r["C1"] in ("15340a.b401", "15340a.b415", "15340a.b423"):
-                assert {"01": "식료품", "15": "전자", "23": "수리"}[r["C1"][-2:]] in r["C1_NM"], r["C1_NM"]
+            if r["C1"] in SBHI_CHECK:
+                assert SBHI_CHECK[r["C1"]] in r["C1_NM"], r["C1_NM"]
     assert len(months) == 12
     sh = lambda code: v.share(acc["15340a." + code])
-    return {code: sh("b4%02d" % (i + 1)) for i, code in enumerate(SBHI_IND)}, [sh("b31"), sh("b32")], sh("b")
+    return {code: sh(SBHI_ROWS[code]) for code in SBHI_IND}, [sh(x) for x in SBHI_SIZE], sh(SBHI_ALL), sh(SBHI_MIX)
 
 
 def fit_shares(N, p_ind, p_size, rounds=300):
@@ -158,7 +179,7 @@ def main(names=FILES):
     inv_i, inv_s, inv_all = sme_table("SME_설비투자유무", lambda d: d["16142T2513"] / d["16142T1810"])
     firms_i, firms_s, firms_all = sme_table("SME_설비투자유무", lambda d: d["16142T1810"])
     hire_i, hire_s, hire_all = sme_table("SME_채용계획", lambda d: d["16142T1810"] / d["16142T181011"])
-    out_i, out_s, out_all = sbhi_table()
+    out_i, out_s, out_all, out_mix = sbhi_table()
     two = lambda p: [p, 1 - p]
 
     # 칸 비율
@@ -166,7 +187,7 @@ def main(names=FILES):
     # 경기전망조사의 「제조업 전체」는 소기업과 중기업을 거의 반반 섞은 값임(표에서 읽힘). 가상 기업은 소기업이 훨씬 많아
     # 우리 기업 수로 섞으면 소기업 쪽 비율이 표와 어긋남. 그래서 조사가 섞은 비율 lam을 표에서 구해 그 비율로 칸 비율을 정함
     # (첫 자기검사를 본 뒤 고침. 업종마다 섞는 비율이 같다고 봄: 표에서 알 수 없음).
-    lam = sum((a - c) * (b - c) for a, b, c in zip(out_all, out_s[0], out_s[1])) / sum((b - c) ** 2 for b, c in zip(out_s[0], out_s[1]))
+    lam = sum((a - c) * (b - c) for a, b, c in zip(out_mix, out_s[0], out_s[1])) / sum((b - c) ** 2 for b, c in zip(out_s[0], out_s[1]))
     N_mix = {i: [sum(N_out[i]) * lam, sum(N_out[i]) * (1 - lam)] for i in SBHI_IND}
     P_out, miss_out = fit_shares(N_mix, out_i, out_s)
     rows_h = [sum(N[i]) * hire_i[i] for i in SME_IND]                         # 업종별 채용 계획 인원(우리 기업 수에 맞춘 것)
@@ -247,7 +268,7 @@ def main(names=FILES):
         "경기전망%_규모별_[가상], [표]": {SIZES[s]: [out_gs[SIZES[s]], [round(100 * x, 1) for x in out_s[s]]] for s in (0, 1)},
         "경기전망%_업종별_[가상], [표]": {i: [out_gi.get(i), [round(100 * x, 1) for x in out_i[i]]] for i in SBHI_IND},
         "경기전망: 규모별로 못 맞춘 최대 차(%p)": miss_out, "경기전망: 조사가 소기업을 섞은 비율(표에서 구함)": round(lam, 3),
-        "경기전망%_업종별_조사의 비율로 다시 섞은 값_[가상 칸 비율], [표]": {i: [[round(100 * (lam * P_out[i][0][k] + (1 - lam) * P_out[i][1][k]), 1) for k in range(5)], [round(100 * x, 1) for x in out_i[i]]] for i in ("10", "25", "26", "29")},
+        "경기전망%_업종별_조사의 비율로 다시 섞은 값_[가상 칸 비율], [표]": {i: [[round(100 * (lam * P_out[i][0][k] + (1 - lam) * P_out[i][1][k]), 1) for k in range(5)], [round(100 * x, 1) for x in out_i[i]]] for i in MIX_SHOW},
         "채용 계획 인원_업종별_[가상 합, 표의 기업당 인원 × 가상 기업 수]": {i: [round(hire_ind.get(i, 0.0)), round(rows_h[a])] for a, i in enumerate(SME_IND)},
         "채용 계획 인원 합_[가상(표에 없는 업종 포함), 표의 제조업 계]": [round(sum(hire_size)), round(hire_all * firms_all)],
         "기업당 채용 계획 인원_[가상 소기업, 가상 중기업] 대 표": [[round(hire_size[s] / n_all[s], 3) for s in (0, 1)], [round(x, 3) for x in hire_s]],

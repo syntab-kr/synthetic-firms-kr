@@ -25,6 +25,9 @@
   P3(보고): 「대표자 성별 기업체수」(DT_3ME0101): 시도 × 업종 칸이 없어 시도별 소상공인 여성 대표 비율만, 14단계 성별(기본통계 A011로 맞춘 것)과 견줌
      (두 조사가 같은 말을 하는지: 시도 지역 차이의 상관과 평균 차). 10·14단계 판정은 바꾸지 않음.
 
+28단계(2026-11-29, 전문·과학·기술 서비스업 M, SYNTH_SECTOR=M. 붙이기 전에 적어 커밋함): 같은 표·같은 뽑는 법·같은 잣대(P1 5%p, P2·P3 보고).
+  표의 업종 줄은 M(17개 시도)과 중분류 71·72·73. 70(연구개발업)은 표에 없어 시도 표만 맞춤(제조업의 「표에 없는 업종」과 같음). 결과 이름 끝에 _M.
+
 실행: python make_firms10.py
 """
 import collections, csv, io, json, os, random
@@ -34,7 +37,7 @@ import make_firms6 as s6
 import all_regions as a
 
 SEED10 = m.SEED + 10
-IN, OUT = "가상기업_제조업_2024_조직형태_대표자.csv", "가상기업_제조업_2024_소상공인.csv"
+IN, OUT = s6.PREFIX + "_조직형태_대표자.csv", s6.PREFIX + "_소상공인.csv"
 COLS = [("사업장운영장소", "SC_0103", ["사무실 상가 공장 등", "가구 내(간판 있음)", "가구 내(간판 없음)"]),
         ("창업형태", "SC_0107", ["신규창업", "인수창업", "가업승계"]),
         ("창업동기", "SC_0112", ["임금근로자로 취업이 어려워서", "자신만의 사업을 직접 경영하고 싶어서", "수입이 더 많을 것 같아서", "기타"]),
@@ -43,6 +46,9 @@ COLS = [("사업장운영장소", "SC_0103", ["사무실 상가 공장 등", "�
         ("향후운영계획", "SC_0154", ["계속운영", "사업전환", "폐업 후 임금근로자 희망", "폐업 및 은퇴"]),
         ("승계여부", "SC_0155", ["예", "아니오"])]
 GROUPS = ["10", "13", "14", "15", "16", "17", "20", "22", "23", "24", "25", "26", "27", "28", "29", "30", "32", "33"]
+LETTER = "C"
+if s6.SECTOR == "M":   # 28단계
+    GROUPS, LETTER = ["71", "72", "73"], "M"
 P1_MAX = 5.0
 
 
@@ -51,12 +57,12 @@ def table(name, labels=None):
     out = collections.defaultdict(dict)
     for r in v.load(name):
         code = r["C2"]
-        if not (code == "C" or (code.startswith("C") and code[1:].isdigit())):
+        if not (code == LETTER or (code.startswith(LETTER) and code[1:].isdigit())):
             continue
         s = "전국" if r["C1"] == "00" else a.short(r["C1_NM"])
         x = v.num(r["DT"])
         if x is not None:
-            out[(s, "C" if code == "C" else code[1:])][r["ITM_NM"].strip()] = x
+            out[(s, "C" if code == LETTER else code[1:])][r["ITM_NM"].strip()] = x   # 업종 계는 늘 "C" 열쇠(M도)
     return out
 
 
@@ -138,7 +144,7 @@ def main():
     p2 = {"칸": [b[0] for b in bins], "전국_[가상%], [표%]": [[round(100 * x, 1) for x in nat], [round(100 * x, 1) for x in S2[("전국", "C")]]],
           "전국 거리(%p)": round(50 * sum(abs(x - y) for x, y in zip(nat, S2[("전국", "C")])), 2), "시도 평균 거리(%p)": round(sum(dd.values()) / len(dd), 2)}
     # P3 성별: 시도별 소상공인 여성 대표 비율, 14단계(본판 확률) 대 실태조사
-    P = json.load(io.open(os.path.join(m.HERE, "만든결과6_확률_조직형태.json"), encoding="utf-8"))
+    P = json.load(io.open(os.path.join(m.HERE, "만든결과6_확률_조직형태%s.json" % s6.SUF), encoding="utf-8"))
     Pm = {tuple(k): x for k, x in P["main"]}
     G = shares(table("SC_0101"), ["성별_남자", "성별_여자"])
     q = collections.defaultdict(lambda: [0.0, 0])
@@ -156,7 +162,7 @@ def main():
           "시도별 여성 %_[14단계, 실태조사]": {s: [round(x, 1), round(y, 1)] for s, x, y in zip(regs, qs, gs)}}
     out = {"붙인 열": used, "표 시점": years, "P1 모집단 대조": p1, "P2 매출 분포(보고)": p2, "P3 성별 지역 차이(보고, 소상공인)": p3,
            "소상공인 수": len(micro)}
-    io.open(os.path.join(m.HERE, "만든결과10_소상공인.json"), "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
+    io.open(os.path.join(m.HERE, "만든결과10_소상공인%s.json" % s6.SUF), "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
     cols = [c for c in firms[0] if not c.startswith("_")]
     with io.open(os.path.join(m.HERE, OUT), "w", encoding="utf-8-sig", newline="") as fp:
         w = csv.DictWriter(fp, fieldnames=cols, extrasaction="ignore")

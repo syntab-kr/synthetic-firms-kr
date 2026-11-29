@@ -34,6 +34,12 @@
   H3(보고): 규모별로 대표자 연령대별 종사자 비중, 가상 대 B005. 한 칸이라도 3%p 넘게 다르면 「나이와 기업 크기의 관계가 덜 담김」 한계로 적음.
   H4(보고): 제조업 연령대별 여성 비율, 가상(무관하게 뽑음) 대 기업생멸. 무관하게 뽑은 대가를 적음.
 
+28단계(2026-11-29, 전문·과학·기술 서비스업 M, SYNTH_SECTOR=M. F05·B011·B005의 M 줄을 받기 전에 적어 커밋함):
+  제조업과 같은 맞춤·빌림·잣대(H1·H2 통과 기준, 판정 불가 기준, H3 보고, H4 안 함)를 그대로 씀. 다른 것은 표의 업종 줄뿐:
+  기본통계는 업종 151427M, 중분류 70~73(A019는 전 업종 파일에 있음), 전국사업체조사는 M70~M73. 제조업만 받아 둔 표는 _M 파일로 받음.
+  소상공인 문턱은 5명 미만(M 뼈대에는 「소기업(합침)」이 없어 쓰이지 않음). 결과 파일 이름 끝에 _M.
+  떨어지면: 제조업과 같이 그 판은 공개판 교체 후보에서 빼고 결과에 적음. 방법을 다듬어 다시 재지 않음.
+
 실행: python make_firms6.py fit    맞춤·빌림 표로 본판·비교 판을 만들고 가려낼 힘을 계산(남긴 표는 읽지 않음)
       python make_firms6.py judge  남긴 표를 받은 뒤 H1~H4와 참고 대조
 """
@@ -49,18 +55,37 @@ F07_AGE = {"29세 이하": 0, "30~39세": 1, "40~49세": 2, "50~59세": 3, "60�
 A005_AGE = {"30대 미만": 0, "30대": 1, "40대": 2, "50대": 3, "60대 이상": 4}
 GROUP = {"소상공인": "소상공인", "소상공인 제외": "소상공인제외", "소기업(소상공인 제외)": "소상공인제외", "소기업(소상공인제외)": "소상공인제외",
          "중기업": "중기업", "중소기업 외": "중소기업외"}
-IN, OUT = "가상기업_제조업_2024_성향.csv", "가상기업_제조업_2024_대표자.csv"
-TAG = ""   # 다른 뼈대 위에서 돌릴 때(14단계): python make_firms6.py fit 조직형태 -> 입력 _조직형태.csv, 결과 이름 끝에 _조직형태
+# 28단계: 업종 설정(기본 제조업 그대로). SYNTH_SECTOR=M 이면 전문·과학·기술 서비스업: 표의 업종 번호, 중분류 범위, 파일 이름 끝 _M,
+#   소상공인 문턱 5명 미만(소상공인기본법: 광업·제조업·건설업·운수업은 10명 미만, 그 밖은 5명 미만).
+SECTOR = os.environ.get("SYNTH_SECTOR", "C")
+IND_ID, MID_LO, MID_HI, MICRO_MAX, SUF, PREFIX = {"C": ("151427C", 10, 34, 10, "", "가상기업_제조업_2024"),
+                                                  "M": ("151427M", 70, 73, 5, "_M", "가상기업_전문과학및기술서비스업_2024")}[SECTOR]
+IN, OUT = PREFIX + "_성향.csv", PREFIX + "_대표자.csv"
+TAG = ""
+
+
+def load_any(name):
+    """제조업만 받아 둔 표는 M일 때 이름 끝에 _M인 파일을 읽음. 전 업종이 든 표(A002·A003·A019 등)는 그대로."""
+    if SUF and os.path.exists(os.path.join(v.RAW, name + SUF + ".json")):
+        return v.load(name + SUF)
+    return v.load(name)
+
+
+def br11(table):
+    if SECTOR == "C":
+        return a.br11(table)
+    import sector as sc
+    return sc.br11(table, "M", {"70": 1, "71": 1, "72": 1, "73": 1})   # 다른 뼈대 위에서 돌릴 때(14단계): python make_firms6.py fit 조직형태 -> 입력 _조직형태.csv, 결과 이름 끝에 _조직형태
 if len(sys.argv) > 2:
     TAG = "_" + sys.argv[2]
-    IN, OUT = "가상기업_제조업_2024%s.csv" % TAG, "가상기업_제조업_2024%s_대표자.csv" % TAG
+    IN, OUT = PREFIX + "%s.csv" % TAG, PREFIX + "%s_대표자.csv" % TAG
 MIN_CELL, PASS_N, NO_DIFF, NO_POWER = 30, 13, 1.0, 0.3
 
 
 def size4(f):
     k, e = f["기업규모"], f["종사자수"]
     if k == m.SMALL_ALL:
-        return "소상공인" if e < 10 else "소상공인제외"
+        return "소상공인" if e < MICRO_MAX else "소상공인제외"
     if k == m.MID_UP:
         return "중소기업외" if e >= 300 else "중기업"
     return {m.MICRO: "소상공인", m.SMALL: "소상공인제외", m.MID: "중기업", m.OUT: "중소기업외"}[k]
@@ -71,8 +96,8 @@ def nested(name, tbl):
     meta = json.load(io.open(os.path.join(v.RAW, "meta_%s.json" % tbl), encoding="utf-8"))
     items = {i["id"]: i for o in meta["objs"] if o["name"] == "기업규모별" or "연령" in o["name"] or "조직" in o["name"] for i in o["items"]}
     out = {}
-    for r in v.load(name):
-        if r["C1"] != "151427C":
+    for r in load_any(name):
+        if r["C1"] != IND_ID:
             continue
         it = items[r["C2"]]
         if not it.get("up"):
@@ -86,16 +111,16 @@ def nested(name, tbl):
 def flat(name, dim):
     """A011·A019 -> {(시도 또는 중분류 코드, 규모 네 칸): 여성 기업 수}."""
     out = {}
-    for r in v.load(name):
+    for r in load_any(name):
         d = {r["C%d_OBJ_NM" % i]: r["C%d_NM" % i] for i in (1, 2, 3) if "C%d_OBJ_NM" % i in r}
         size = GROUP.get(d["기업규모별"].strip(), "전체기업" if d["기업규모별"].strip() == "전체기업" else None)
         if dim == "시도":
-            if r["C1"] != "151427C" or not size or d["지역별"].strip() == "전국":
+            if r["C1"] != IND_ID or not size or d["지역별"].strip() == "전국":
                 continue
             key = a.short(d["지역별"])
         else:
             ind = d["산업별(11차)중분류별"]
-            if not (ind[:2].isdigit() and 10 <= int(ind[:2]) <= 34) or not size:
+            if not (ind[:2].isdigit() and MID_LO <= int(ind[:2]) <= MID_HI) or not size:
                 continue
             key = ind[:2]
         out[(key, size)] = None if r["DT"] == "*" else float(r["DT"])
@@ -107,7 +132,7 @@ def shares(num, den):
 
 
 def gender_targets():
-    N = a.br11("A001")
+    N = br11("A001")
     den_s = {(s, g): N[s]["C"].get(a.COLS[{"소상공인제외": "소상공인 제외", "중소기업외": "중소기업 외"}.get(g, g)])
              for s in N if s != "전국" for g in S4}
     den_i = {(i, g): N["전국"][i].get(a.COLS[{"소상공인제외": "소상공인 제외", "중소기업외": "중소기업 외"}.get(g, g)])
@@ -134,7 +159,7 @@ def age_tables(groups):
         by_g[g] = v.share(vec)
     by_g["중소기업외"] = by_g["중기업"]   # 표에 없음(가정)
     f07_s, f07_i, f07_n = collections.defaultdict(lambda: [0.0] * 5), collections.defaultdict(lambda: [0.0] * 5), [0.0] * 5
-    for r in v.load("SB_F07"):
+    for r in load_any("SB_F07"):
         if r["C3_NM"] not in F07_AGE:
             continue
         x = v.num(r["DT"]) or 0.0
@@ -331,9 +356,9 @@ def fit():
         "가려낼 힘 H2(본판과 B1의 여성 대표 기업 종사자 비중의 차, %p)_17곳 평균": round(sum(abs(em[s] - e1[s]) for s in em) / len(em), 2),
         "여성 대표 기업 종사자 비중(기대값, %)_[본판, B1]": {s: [round(em[s], 2), round(e1[s], 2)] for s in sorted(em)},
     }
-    io.open(os.path.join(m.HERE, "만든결과6_대표자_맞춤%s.json" % TAG), "w", encoding="utf-8").write(json.dumps(check, ensure_ascii=False, indent=1))
+    io.open(os.path.join(m.HERE, "만든결과6_대표자_맞춤%s.json" % (TAG + SUF)), "w", encoding="utf-8").write(json.dumps(check, ensure_ascii=False, indent=1))
     keep = {"main": main_p, "b0": b0, "b1": b1, "age": age_p}
-    io.open(os.path.join(m.HERE, "만든결과6_확률%s.json" % TAG), "w", encoding="utf-8").write(
+    io.open(os.path.join(m.HERE, "만든결과6_확률%s.json" % (TAG + SUF)), "w", encoding="utf-8").write(
         json.dumps({n: [[list(k), x] for k, x in p.items()] for n, p in keep.items()}, ensure_ascii=False))
     cols = [c for c in firms[0] if c != "_key"]
     with io.open(os.path.join(m.HERE, OUT), "w", encoding="utf-8-sig", newline="") as fp:
@@ -344,14 +369,14 @@ def fit():
 
 
 def load_p():
-    raw = json.load(io.open(os.path.join(m.HERE, "만든결과6_확률%s.json" % TAG), encoding="utf-8"))
+    raw = json.load(io.open(os.path.join(m.HERE, "만든결과6_확률%s.json" % (TAG + SUF)), encoding="utf-8"))
     return {n: {tuple(k): x for k, x in rows} for n, rows in raw.items()}
 
 
 def f05_cells():
     """F05(남김) -> {(시도 또는 '전국', 중분류): [남, 여]} 사업체 수."""
     out = collections.defaultdict(lambda: [0.0, 0.0])
-    for r in v.load("SB_F05"):
+    for r in load_any("SB_F05"):
         if r["C3_NM"].strip() in ("남자", "여자"):
             s = "전국" if r["C1"] == "00" else a.short(r["C1_NM"])
             out[(s, r["C2"][1:])][r["C3_NM"].strip() == "여자"] += v.num(r["DT"]) or 0.0
@@ -385,7 +410,7 @@ def judge():
           "F05 지역 차이의 크기 17곳 평균(%p)": round(avg(size), 2), "가려낼 힘 17곳 평균(%p)": round(avg(power), 2),
           "쓴 칸 수": len(dm), "시도별_[본판 오차, B0 오차, F05 지역 차이 크기]": {s: [round(err_m[s], 2), round(err_0[s], 2), round(size[s], 2)] for s in sorted(err_m)}}
     # H2
-    N_e = a.br11("B001")
+    N_e = br11("B001")
     fe = flat("BR11_B011", "시도")
     tab = {s: 100 * fe[(s, "전체기업")] / N_e[s]["C"]["전체기업"] for s in N_e if s != "전국" and fe.get((s, "전체기업")) and N_e[s]["C"].get("전체기업")}
     em, e1 = emp_share(firms, P["main"]), emp_share(firms, P["b1"])
@@ -423,7 +448,7 @@ def judge():
         ref[col] = {"새 열(실태조사 대상 기업)%": got, "실태조사 표 제조업%": [round(100 * x, 1) for x in v.share(merge(p_all))]}
     out = {"H1 성별 지역 차이(F05)": h1, "H2 여성 대표 기업 종사자 비중(B011)": h2, "H3 연령대별 종사자 비중(B005, 보고)": h3,
            "H4 연령대별 여성 비율(기업생멸, 보고)": h4, "참고 중소기업실태조사": ref}
-    io.open(os.path.join(m.HERE, "검증10_대표자%s.json" % TAG), "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
+    io.open(os.path.join(m.HERE, "검증10_대표자%s.json" % (TAG + SUF)), "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, indent=1))
     print("ok", h1["판정"], h2["판정"])
 
 

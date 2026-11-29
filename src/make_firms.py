@@ -58,7 +58,9 @@ def size_vec(table, row, bins, money=False):
     금액 표(억원)는 칸마다 반올림돼 있어 칸 수만큼의 차이는 받아들임."""
     vals = [num(v) for v in table[row]]
     total, cells = vals[0], vals[1:]
-    if bins is EMP:
+    if len(cells) == len(bins):
+        pad = (0, 0)   # 칸이 빠짐없이 들어온 줄(다른 업종용, sector.py)
+    elif bins is EMP:
         pad = {2: (0, len(EMP) - 4), 3: (2, 0)}.get(row, (0, 0))  # 소상공인은 19인까지, 제외는 5인부터
     elif bins is SALES:
         pad = (0, 1) if row in (1, 2, 3) else (0, 0)             # 소기업 쪽은 500억 초과 칸이 없음
