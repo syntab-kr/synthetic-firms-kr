@@ -1,5 +1,7 @@
 # 가상 기업 자료: 한국 제조업 2024 (+ 전문·과학·기술 서비스업, 4.0판)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24652090.svg)](https://doi.org/10.5281/zenodo.24652090)
+
 공개된 국가승인통계의 집계표로 만든 **가상의 제조업 기업 611,107곳**입니다. 4.0판에서 **전문·과학·기술 서비스업 355,406곳**을 따로 파일로 더했습니다(아래 「판 4.0」). 실제 기업을 조사한 자료나 실제 기업의 장부는 쓰지 않았습니다. 2.1판의 열 하나(`소득수준_연금고지액`)만은 공공데이터포털에 사업장별로 공개된 국민연금 가입 사업장 자료를 칸별로 센 비율로 만들었습니다(아래 「판 2.1」). 재료는 집계표이고, 표에서 알 수 없는 곳(큰 기업의 크기를 나누는 모양 등)에는 정해 넣은 숫자가 있습니다. 만들 때는 시도 × 업종 × 기업규모 칸마다 기업 수, 종사자 수 합계, 매출액 합계를 중소기업기본통계 2024의 표에 맞췄습니다. 공개 파일은 그 가운데 큰 기업 줄의 값을 비운 것입니다(아래 「공개 파일의 합계」).
 
 *Synthetic firm-level records for Korean manufacturing (2024), generated from published aggregate tables of official statistics (KOSIS). Apart from one column added in version 2.1 (see below), no firm-level source data was used; a few shape parameters that the tables cannot identify were set by assumption. Before release, cell totals (region × industry × size class) were matched to the SME Basic Statistics tables. In the released file, employee counts and sales of large-firm rows are blanked (size bands remain), so column sums cover only about 66% of employees and 30% of sales. Version 2 re-draws the legal form (corporation vs. sole proprietor) so that it depends on sales, adds an owner-sex column to the main file and an unvalidated owner-age column plus seven unvalidated micro-enterprise columns to a separate experimental file (all blank for the 19 rows in cells with fewer than 3 firms), and 1,030 template-based Korean descriptions ("personas"). Version 2.1 adds one column for corporations with 3 or more employees: a relative income band by national-pension contributions, drawn from cell shares counted from the National Pension Service workplace file (publicly released per workplace on data.go.kr, December 2024). It also adds a second narrative column that includes this band; the original narrative column is unchanged. Version 3.0 re-draws that income band within single-industry cells so that it moves with sales per employee (band counts per cell unchanged; 5,902 firms on mixed-industry fallback cells are left as in 2.1; the coupling strength is an assumption). This changes existing values (and the narrative column that includes the band), hence the major version; file names stay `_v2`, and 2.1 is at commit `7c8730f`. Version 4.0 adds a second industry in separate files: 355,406 synthetic firms in professional, scientific and technical services (KSIC section M), built the same way. It was the only one of five non-manufacturing industries tested that passed the pre-set regional size-distribution check, and only at the threshold (14 and 13 of 17 regions; the sales check falls to 11 under one of five random seeds). The income band is not available for it, and the seven micro-enterprise columns are left blank in divisions 70 and 71, which the micro-enterprise survey barely covers. Version 4.0 also rounds sales in the narratives (previously truncated) and rewords the income sentence, which changes existing narrative text. Column names and documentation are in Korean.*
@@ -20,7 +22,7 @@ print(df.shape)   # (611107, 22)
   - `python examples/01_load_and_summary.py`: 불러오기와 기업규모·시도별 수
   - `python examples/02_pick_example_firms.py 식료품 소상공인`: 교육자료·설문 시험용 예시 기업 고르기
   - `python examples/03_sampling_practice.py`: 층화 표본 뽑기와 가중치 연습
-- 영어 열 사전은 `docs/data_dictionary_en.md`입니다(R로 읽는 법 포함, R 코드는 시험하지 않았습니다). 인용은 저장소 오른쪽의 「Cite this repository」(`CITATION.cff`)를 쓰십시오.
+- 영어 열 사전은 `docs/data_dictionary_en.md`입니다(R로 읽는 법 포함, R 코드는 시험하지 않았습니다). 인용은 저장소 오른쪽의 「Cite this repository」(`CITATION.cff`)나 Zenodo의 인용 번호 https://doi.org/10.5281/zenodo.24652090 (모든 판을 아우르는 번호, 판마다 따로 번호가 있음)를 쓰십시오.
 
 ## 판 4.0 (2026-11-29)에서 바뀐 것
 
@@ -29,7 +31,7 @@ print(df.shape)   # (611107, 22)
 - **왜 이 업종이고, 얼마나 믿을 수 있나**
   - 잣대는 기업생멸행정통계 2024의 시도 × 업종 대분류 × 종사자 규모(8칸)·매출 규모(5칸)와 견줍니다. 견주는 것은 시도 비율 자체가 아니라 「그 시도가 전국과 다른 모양」(시도 비율 − 전국 비율)입니다. 그 어긋남이 「모든 시도를 전국 모양으로 둔 판」보다 작은 시도가 17곳 가운데 13곳 이상이고 평균도 작아야 통과입니다. 「전국 모양으로 둔 판」의 어긋남 평균이 3.0%p 이하면 가려낼 힘이 없다고 보아 「판정 불가」로 둡니다.
   - 판정: 도소매·건설은 종사자 규모에서 판정 불가, 숙박음식은 종사자 규모 11곳, 정보통신업은 매출 규모 12곳으로 통과하지 못했습니다. 전문·과학·기술 서비스업만 종사자 규모 14곳, 매출 규모 13곳으로 통과했습니다. 판정 불가 기준은 도소매의 값을 본 뒤에 더한 것이고, 정보통신업과 전문·과학·기술 서비스업은 그 잣대로 처음 견줬습니다.
-  - **경계에 걸린 통과입니다.** 판정은 기본 씨앗 하나로 했습니다. 판정 뒤 씨앗만 바꿔 네 번 더 만들어 보니, 매출 규모가 다섯 번(기본 씨앗 포함) 가운데 한 번은 11곳이었습니다. 반대로 정보통신업 매출은 다섯 번 중 두 번, 숙박음식 종사자는 기본 씨앗 말고 네 번 모두 13곳 이상이었습니다. 이 잣대의 13곳 경계는 씨앗에 따라 갈립니다.
+  - **경계에 걸린 통과입니다.** 판정은 기본 씨앗 하나로 했습니다. (「씨앗」은 가상 기업을 무작위로 뽑을 때 쓰는 출발 번호입니다. 같은 씨앗으로 돌리면 같은 파일이 다시 나오고, 씨앗만 바꾸면 방법과 표는 그대로인 채 무작위로 뽑힌 결과만 달라집니다. 공개 파일은 정해 둔 「기본 씨앗」 하나로 만든 것입니다.) 판정 뒤 씨앗만 바꿔 네 번 더 만들어 보니, 매출 규모가 다섯 번(기본 씨앗 포함) 가운데 한 번은 11곳이었습니다. 반대로 정보통신업 매출은 다섯 번 중 두 번, 숙박음식 종사자는 기본 씨앗 말고 네 번 모두 13곳 이상이었습니다. 이 잣대의 13곳 경계는 씨앗에 따라 갈립니다.
   - **통과가 이 업종에 방법이 더 잘 맞는다는 뜻은 아닙니다.** 가상 쪽 어긋남(종사자 규모 2.24%p)은 다른 업종과 비슷하고, 이 업종은 시도 사이 차이(3.94%p)가 커서 넘을 수 있었습니다. 검증은 업종 대분류 단위이고, 시도 × 중분류(예: 인천의 연구개발업)의 규모 분포는 견준 적이 없습니다. 시도별 분포를 쓰는 분석에는 조심해 주십시오.
 - **검증 표가 있는 열**
   - 조직형태(매출과 엮기): 견줄 수 있는 규모 칸 둘(소상공인·중기업)과 업종 전체에서, 무작위로 붙인 판보다 표(조직형태별 종사자수)에 가까웠습니다.

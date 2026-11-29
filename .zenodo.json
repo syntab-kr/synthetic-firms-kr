@@ -1,0 +1,22 @@
+{
+  "upload_type": "dataset",
+  "title": "가상 기업 자료: 한국 제조업·전문 과학 기술 서비스업 2024 (Synthetic firm-level records for Korean manufacturing and professional, scientific and technical services, 2024)",
+  "creators": [
+    {
+      "name": "syntab-kr"
+    }
+  ],
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "description": "Synthetic firm-level records generated from published aggregate tables of Korean official statistics (KOSIS): 611,107 manufacturing firms and 355,406 firms in professional, scientific and technical services (2024), with template-based Korean firm descriptions. Not real firms and not statistics. Code MIT; data and documentation CC BY 4.0. See README.",
+  "keywords": [
+    "synthetic data",
+    "firm-level data",
+    "synthetic population",
+    "Korea",
+    "KOSIS",
+    "manufacturing",
+    "SME",
+    "persona"
+  ]
+}

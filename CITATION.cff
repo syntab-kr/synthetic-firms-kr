@@ -3,6 +3,7 @@ message: "이 자료를 쓰셨다면 아래처럼 밝혀 주십시오. 가상 �
 type: dataset
 title: "가상 기업 자료: 한국 제조업·전문 과학 기술 서비스업 2024 (Synthetic firm-level records for Korean manufacturing and professional, scientific and technical services, 2024)"
 version: "4.0"
+doi: "10.5281/zenodo.24652090"
 date-released: "2026-11-29"
 authors:
   - name: "syntab-kr"
