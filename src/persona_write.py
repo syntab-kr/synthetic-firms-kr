@@ -37,6 +37,7 @@ EC = {"예": "온라인(전자상거래)으로도 팝니다", "아니오": "온�
 PLAN = {"계속운영": "앞으로도 계속 운영할 생각", "사업전환": "다른 사업으로 바꿀 생각",
         "폐업 후 임금근로자 희망": "문을 닫고 직장에 들어갈 생각", "폐업 및 은퇴": "문을 닫고 은퇴할 생각"}
 SUCC = {"예": "물려줄 생각이 있습니다", "아니오": "물려줄 생각은 없습니다"}
+INCOME = {"낮은 편": "낮은 편", "가운데": "중간쯤", "높은 편": "높은 편"}
 AGE_RANGE = {"1년 이하": None, "1년초과~3년 이하": "1~3년", "3년초과~5년 이하": "3~5년", "5년초과~7년 이하": "5~7년",
              "7년초과~10년 이하": "7~10년", "10년초과~15년 이하": "10~15년", "15년초과~20년 이하": "15~20년",
              "20년초과~25년 이하": "20~25년", "25년초과~30년 이하": "25~30년", "30년초과~40년 이하": "30~40년", "40년 초과": None}
@@ -135,6 +136,9 @@ def write(r, x):
             parts.append("%s이고, %s." % (PLAN[x["향후운영계획"]], SUCC[x["승계여부"]][:-1] + "다"))
         else:
             parts.append("%s입니다." % PLAN[x["향후운영계획"]])
+    if x.get("소득수준_연금고지액"):   # 2.1판: 법인에만. 수준은 전국 제조업 법인 사업장 사이의 상대 위치
+        used["소득"] = [INCOME[x["소득수준_연금고지액"]]]
+        parts.append("연금 고지액으로 본 소득 수준(같은 지역·업종·규모 법인의 비율대로 붙인 값)은 제조업 법인 가운데 %s입니다." % INCOME[x["소득수준_연금고지액"]])
     if r.get("설비투자_2024"):
         used["설비투자"] = ["설비투자를 " + ("했습니다" if r["설비투자_2024"] == "함" else "하지 않았습니다")]
         parts.append("2024년에 %s." % used["설비투자"][0])
@@ -142,7 +146,7 @@ def write(r, x):
     return head + "\n" + " ".join(parts), used
 
 
-OTHER = {"성별": SEX, "장소": PLACE, "창업형태": START, "창업동기": MOTIVE, "점유": OWN, "전자상거래": EC, "계획": PLAN, "승계": SUCC}
+OTHER = {"성별": SEX, "장소": PLACE, "창업형태": START, "창업동기": MOTIVE, "점유": OWN, "전자상거래": EC, "계획": PLAN, "승계": SUCC, "소득": INCOME}
 
 
 def check_n1(text, used):
@@ -205,7 +209,8 @@ def main():
         rules = pc.rules({**r, **x, "대표자연령대": x["대표자연령대_실험"], "종사자수": r["종사자수"] or "0", "매출액_백만원": r["매출액_백만원"] or "0"}) if x["창업형태"] else []
         if rules:
             n5.append((r["번호"], rules))
-        out.append((r["번호"], t, rules))
+        t0 = write(r, {**x, "소득수준_연금고지액": ""})[0] if x.get("소득수준_연금고지액") else t   # 2.0과 같은 서술(소득 문장 없이)
+        out.append((r["번호"], t0, rules, t))
     total = len(out)
     res = {"판": "2차", "서술 수": total, "N1 속성 일치": {"판정": "통과" if not n1_bad else "통과 못 함", "어긋난 서술": n1_bad[:20], "수": len(n1_bad)},
            "N2 지어낸 이름": {"판정": "통과" if not n2_bad else "통과 못 함", "수": len(n2_bad)},
@@ -216,13 +221,13 @@ def main():
     io.open(os.path.join(m.HERE, "검사21_서술.json"), "w", encoding="utf-8").write(json.dumps(res, ensure_ascii=False, indent=1))
     with io.open(os.path.join(m.HERE, "페르소나_서술_1000.csv"), "w", encoding="utf-8-sig", newline="") as fp:
         w = csv.writer(fp)
-        w.writerow(["번호", "서술", "어색한 짝"])
-        for k, t, rr in out:
-            w.writerow([k, t.replace("\n", " — "), ",".join(rr)])
+        w.writerow(["번호", "서술", "어색한 짝", "서술_소득수준포함"])   # 서술은 2.0 그대로, 2.1판에서 끝 열을 더함
+        for k, t0, rr, t in out:
+            w.writerow([k, t0.replace("\n", " — "), ",".join(rr), t.replace("\n", " — ")])
     md = ["# 페르소나 서술 1,000곳 (21단계 2차, 지어낸 기업)", "",
           "공개 2판(본판 + 실험 열)의 속성만 문장 틀에 채운 것입니다. 바깥 AI는 쓰지 않았고 회사 이름은 붙이지 않았습니다.",
           "실험 열(대표자 연령대·소상공인 일곱 열)은 검증 없는 값이고, 대표자 성별은 시도 집계만 검증된 값입니다. 「⚠」는 어색한 짝 규칙에 걸린 서술입니다.", ""]
-    for i, (k, t, rr) in enumerate(out, 1):
+    for i, (k, _t0, rr, t) in enumerate(out, 1):
         hd, body = t.split("\n", 1)
         md.append("%d. **%s**%s  \n%s" % (i, hd, " ⚠" + ",".join(rr) if rr else "", body))
     io.open(os.path.join(m.HERE, "페르소나_서술_1000.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
