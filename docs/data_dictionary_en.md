@@ -11,6 +11,7 @@ Synthetic firm-level records, not statistics. Column names and values are in Kor
 | `data/synthetic_firms_kr_scitech_2024_v4.csv.gz` | 355,406 | Professional, scientific and technical services (KSIC M, divisions 70–73), main file (v4.0) |
 | `data/synthetic_firms_kr_scitech_2024_v4_experimental.csv.gz` | 355,406 | Same, experimental columns |
 | `data/persona_narratives_v2_1030.csv` | 1,030 | Template-based Korean descriptions of manufacturing firms |
+| `data/persona_examples_ceo_280.csv` | 280 | (v4.1) Owner attributes for the 280 example firms, joined by `번호`: education, major, marital status, household type, hobbies; work narrative and summary for 6 firms only. Adapted from NVIDIA Nemotron-Personas-Korea (CC BY 4.0): persons matched on sex, age band and region; names replaced with 「대표」; hobby texts mentioning a workplace blanked. Place names, finer ages and health remarks inside the texts belong to the synthetic person, not to the firm. Not directly linked to firm sales, employment, finance or age of business |
 | `data/persona_examples_by_industry_240.csv`, `data/persona_examples_scitech_40.csv` | 240, 40 | Example firms balanced by industry and size, with descriptions (not representative; do not compute shares) |
 
 All CSV files are UTF-8 with BOM (`encoding="utf-8-sig"`). **Blank cells are not zero**: they mean "not assigned" (see "Blank when").
