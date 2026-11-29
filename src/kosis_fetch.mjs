@@ -34,14 +34,18 @@ try {
     for (const r of rows) console.log(r.TBL_ID ? `표 ${r.ORG_ID} ${r.TBL_ID} | ${r.TBL_NM}` : `목록 ${r.LIST_ID} | ${r.LIST_NM}`);
   } else if (cmd === 'meta') {
     const rows = await get('https://kosis.kr/openapi/statisticsData.do', {method: 'getMeta', type: 'ITM', orgId: a[0], tblId: a[1]});
-    const objs = new Map();
+    // 저장 꼴 {objs:[{id,name,items:[{id,name,up}]}], items:[항목]} — make_firms6.py 등이 이 꼴로 읽음
+    const objs = new Map(), items = [];
     for (const r of rows) {
-      if (!objs.has(r.OBJ_ID)) objs.set(r.OBJ_ID, {name: r.OBJ_NM, items: []});
-      objs.get(r.OBJ_ID).items.push(`${r.ITM_ID}=${String(r.ITM_NM ?? '').trim()}${r.UP_ITM_ID ? '<' + r.UP_ITM_ID : ''}`);
+      const oid = String(r.OBJ_ID ?? ''), nm = String(r.OBJ_NM ?? '');
+      const it = {id: String(r.ITM_ID ?? ''), name: String(r.ITM_NM ?? '').trim(), up: String(r.UP_ITM_ID ?? '').trim()};
+      if (/^ITEM$|^T$/i.test(oid) || nm === '항목') { items.push(it); continue; }
+      if (!objs.has(oid)) objs.set(oid, {id: oid, name: nm, items: []});
+      objs.get(oid).items.push(it);
     }
-    for (const [id, o] of objs) console.log(`${id} ${o.name}: ${o.items.length}개 | ${o.items.slice(0, 14).join(', ').slice(0, 520)}`);
+    for (const o of objs.values()) console.log(`${o.id} ${o.name}: ${o.items.length}개 | ${o.items.slice(0, 14).map(i => `${i.id}=${i.name}${i.up ? '<' + i.up : ''}`).join(', ').slice(0, 520)}`);
     await mkdir(RAW, {recursive: true});
-    await writeFile(path.join(RAW, `meta_${a[1]}.json`), JSON.stringify(rows));
+    await writeFile(path.join(RAW, `meta_${a[1]}.json`), JSON.stringify({objs: [...objs.values()], items}));
   } else if (cmd === 'data') {
     const [org, tbl, period, name, ...rest] = a;
     const opt = Object.fromEntries(rest.filter(x => /^(itm|prd)=/.test(x)).map(x => x.split('=')));
