@@ -1,6 +1,6 @@
 # 가상 기업 자료: 한국 제조업 2024 (+ 전문·과학·기술 서비스업, 4.0판)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24652090.svg)](https://doi.org/10.5281/zenodo.24652090)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24652090.svg)](https://doi.org/10.5281/zenodo.24652090) [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Dataset-yellow)](https://huggingface.co/datasets/syntab-kr/synthetic-firms-kr)
 
 공개된 국가승인통계의 집계표로 만든 **가상의 제조업 기업 611,107곳**입니다. 4.0판에서 **전문·과학·기술 서비스업 355,406곳**을 따로 파일로 더했습니다(아래 「판 4.0」). 실제 기업을 조사한 자료나 실제 기업의 장부는 쓰지 않았습니다. 2.1판의 열 하나(`소득수준_연금고지액`)만은 공공데이터포털에 사업장별로 공개된 국민연금 가입 사업장 자료를 칸별로 센 비율로 만들었습니다(아래 「판 2.1」). 재료는 집계표이고, 표에서 알 수 없는 곳(큰 기업의 크기를 나누는 모양 등)에는 정해 넣은 숫자가 있습니다. 만들 때는 시도 × 업종 × 기업규모 칸마다 기업 수, 종사자 수 합계, 매출액 합계를 중소기업기본통계 2024의 표에 맞췄습니다. 공개 파일은 그 가운데 큰 기업 줄의 값을 비운 것입니다(아래 「공개 파일의 합계」).
 
@@ -18,6 +18,7 @@ print(df.shape)   # (611107, 22)
 ```
 
 - 전문·과학·기술 서비스업은 파일 이름만 `synthetic_firms_kr_scitech_2024_v4.csv.gz`로 바꾸십시오.
+- 받지 않고 화면에서 표를 미리 보려면 Hugging Face를 쓰십시오: https://huggingface.co/datasets/syntab-kr/synthetic-firms-kr (같은 자료 파일, `datasets` 라이브러리로 `load_dataset("syntab-kr/synthetic-firms-kr", "manufacturing")`처럼 읽음. 그쪽에서는 숫자 열이 숫자로, 빈칸이 빈 값으로 읽힘)
 - 저장소를 받았다면 파이썬 표준 라이브러리만 쓰는 예제가 있습니다.
   - `python examples/01_load_and_summary.py`: 불러오기와 기업규모·시도별 수
   - `python examples/02_pick_example_firms.py 식료품 소상공인`: 교육자료·설문 시험용 예시 기업 고르기
