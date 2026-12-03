@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가상 기업 탐색기 · synthetic-firms-kr</title>
+<meta name="description" content="한국 가상 기업 예시 280곳(제조업 240 + 전문·과학·기술 40)을 조건으로 골라 서술과 대표자 속성을 보는 화면. 실제 기업이 아닙니다.">
+<style>
+:root {
+  --bg: #faf7f2; --surface: #ffffff; --surface-2: #f3eee6; --ink: #2b2722; --muted: #655d52;
+  --line: #e4dccf; --accent: #9a4a1f; --accent-ink: #ffffff; --accent-soft: #f5e7dc;
+  --warn-bg: #fff4d6; --warn-line: #d9b04a; --warn-ink: #4f3b00; --focus: #1f5fbf;
+  --radius: 10px; --shadow: 0 1px 2px rgba(43, 39, 34, .06), 0 2px 8px rgba(43, 39, 34, .04);
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  --bg: #1a1815; --surface: #23201b; --surface-2: #2b2721; --ink: #ede7dd; --muted: #b3a998;
+  --line: #3b362e; --accent: #e59b6d; --accent-ink: #1a1815; --accent-soft: #3a2a20;
+  --warn-bg: #352c16; --warn-line: #8a6d24; --warn-ink: #f3e0a8; --focus: #8ab4ff;
+  --shadow: none;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  font-size: 15px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere;
+}
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+header.top { padding: 28px 0 16px; }
+.top-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+h1 { margin: 0; font-size: 1.7rem; line-height: 1.3; letter-spacing: -0.01em; }
+.sub { margin: 6px 0 0; color: var(--muted); }
+.links { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .92rem; }
+.theme-btn {
+  flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .88rem; cursor: pointer; min-height: 36px;
+}
+.theme-btn:hover { border-color: var(--accent); }
+
+.notice {
+  margin: 4px 0 18px; padding: 12px 16px; border: 1px solid var(--warn-line); border-left-width: 5px;
+  background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); font-size: .95rem;
+}
+.notice strong { font-weight: 700; }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; box-shadow: var(--shadow);
+}
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.seg button {
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-size: .92rem;
+  padding: 6px 14px; border-radius: 999px; cursor: pointer; min-height: 36px;
+}
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: .82rem; color: var(--muted); }
+.field select, .field input, .field textarea {
+  font: inherit; font-size: .92rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 8px; min-height: 36px; width: 100%; max-width: 100%; min-width: 0;
+}
+.field textarea { min-height: 64px; resize: vertical; }
+.field.wide { grid-column: span 2; }
+.field.full { grid-column: 1 / -1; }
+.seed-row { display: flex; gap: 6px; }
+.seed-row input { flex: 1; min-width: 0; }
+.btn {
+  font: inherit; font-size: .9rem; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer; min-height: 36px; white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.hint { margin: 6px 0 0; font-size: .82rem; color: var(--muted); }
+
+.summary-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 12px; }
+.summary { margin: 0; font-size: .95rem; }
+.summary b { color: var(--accent); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 28px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.card-id { font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.badge { font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); }
+.badge.size { background: var(--accent-soft); border-color: transparent; color: var(--ink); font-weight: 600; }
+.sector { margin-left: auto; font-size: .78rem; color: var(--muted); }
+dl.attrs { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 0; font-size: .88rem; }
+dl.attrs dt { color: var(--muted); }
+dl.attrs dd { margin: 0; min-width: 0; }
+.narr { margin: 0; font-size: .93rem; padding-top: 8px; border-top: 1px dashed var(--line); }
+details.ceo { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+details.ceo summary { cursor: pointer; padding: 6px 10px; font-size: .88rem; font-weight: 600; }
+details.ceo .ceo-body { padding: 0 10px 10px; font-size: .86rem; }
+details.ceo dl.attrs { font-size: .86rem; }
+.ceo-text { margin: 6px 0 0; }
+.ceo-note { margin: 8px 0 0; font-size: .78rem; color: var(--muted); }
+.card-foot { display: flex; gap: 8px; margin-top: auto; flex-wrap: wrap; }
+.card-foot .btn { flex: 1; }
+.btn.done { background: var(--accent-soft); border-color: var(--accent); }
+
+.empty { padding: 24px; text-align: center; color: var(--muted); }
+footer { border-top: 1px solid var(--line); padding: 18px 0 32px; font-size: .84rem; color: var(--muted); }
+footer p { margin: 4px 0; }
+
+@media (max-width: 1024px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 0 14px; }
+  .top-row { flex-wrap: wrap; }
+  h1 { font-size: 1.4rem; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .filters { grid-template-columns: minmax(0, 1fr); }
+  .field.wide { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="top-row">
+      <div>
+        <h1>가상 기업 탐색기</h1>
+        <p class="sub">한국 가상 기업 예시 280곳을 조건으로 골라 한 문단 서술과 대표자 속성을 봅니다. 교육자료의 예시 기업, 설문 문항 미리 점검, 화면 시연에 쓰십시오.</p>
+        <p class="links">
+          <a href="https://github.com/syntab-kr/synthetic-firms-kr" rel="noopener">GitHub 저장소</a>
+          <a href="https://huggingface.co/datasets/syntab-kr/synthetic-firms-kr" rel="noopener">Hugging Face 자료</a>
+        </p>
+      </div>
+      <button type="button" class="theme-btn" id="themeBtn" aria-label="화면 색 바꾸기">어둡게</button>
+    </div>
+  </header>
+
+  <div class="notice" role="note">
+    <strong>가상 기업 · 실제 기업이 아닙니다.</strong>
+    예시 280곳(제조업 240 + 전문·과학·기술 40)은 업종을 고르게 뽑은 묶음이라 전체 기업의 구성 비율과 다릅니다.
+  </div>
+
+  <main>
+    <section class="panel" aria-label="조건">
+      <div class="seg" role="group" aria-label="업종 대분류" id="sectorSeg">
+        <button type="button" data-sector="" aria-pressed="true">전체</button>
+        <button type="button" data-sector="제조업" aria-pressed="false">제조업</button>
+        <button type="button" data-sector="전문·과학·기술" aria-pressed="false">전문·과학·기술 서비스업</button>
+      </div>
+      <div class="filters">
+        <div class="field"><label for="fIndustry">산업중분류</label><select id="fIndustry"></select></div>
+        <div class="field"><label for="fSize">기업규모</label><select id="fSize"></select></div>
+        <div class="field"><label for="fRegion">시도</label><select id="fRegion"></select></div>
+        <div class="field"><label for="fLegal">조직형태</label><select id="fLegal"></select></div>
+        <div class="field"><label for="fRnd">연구개발</label><select id="fRnd"></select></div>
+        <div class="field"><label for="fExport">수출</label><select id="fExport"></select></div>
+        <div class="field"><label for="fJob">대표자 직업서술</label>
+          <select id="fJob"><option value="">전체</option><option value="only">직업서술 있는 6곳만</option></select></div>
+        <div class="field"><label for="fCount">보일 곳 수</label>
+          <select id="fCount"><option value="6">6곳</option><option value="12" selected>12곳</option><option value="24">24곳</option><option value="all">전체</option></select></div>
+        <div class="field wide"><label for="fSearch">검색(서술 · 업종 · 번호)</label>
+          <input id="fSearch" type="search" placeholder="예: 온라인, 식료품, 가상-470797" autocomplete="off"></div>
+        <div class="field wide"><label for="fSeed">씨앗(Seed) — 같은 씨앗이면 같은 차례로 뽑힙니다</label>
+          <div class="seed-row"><input id="fSeed" type="number" inputmode="numeric" value="42" min="0" step="1"><button type="button" class="btn" id="reseed">다시 뽑기</button></div></div>
+        <div class="field full"><label for="fQuestions">LLM 프롬프트에 넣을 설문 문항(선택) — 비워 두면 프롬프트에 자리만 남깁니다</label>
+          <textarea id="fQuestions" placeholder="예: 1. 귀사는 2024년에 정부 정책자금을 신청한 적이 있습니까?"></textarea></div>
+      </div>
+      <p class="hint">빈칸은 「없음」이 아니라 그 열을 붙이지 않은 것입니다. 연구개발·수출은 소기업(소상공인 제외)·중기업에만, 소득 수준은 제조업 법인이고 종사자 3명 이상인 줄에만 있습니다.</p>
+    </section>
+
+    <div class="summary-bar">
+      <p class="summary" id="summary" aria-live="polite"></p>
+      <div class="actions">
+        <button type="button" class="btn" id="dlCsv">현재 결과 CSV 받기</button>
+        <button type="button" class="btn" id="dlJson">JSON 받기</button>
+      </div>
+    </div>
+
+    <section class="grid" id="grid" aria-label="가상 기업 목록"></section>
+  </main>
+
+  <footer>
+    <p>이용 조건: 코드(이 화면 포함) MIT · 가상 기업 자료와 서술(<code>explorer_data.js</code>) CC BY 4.0. 출처를 밝히고, 가상 기업 자료이며 통계가 아니라는 점을 함께 적어 주십시오.</p>
+    <p>재료: KOSIS 국가통계포털의 공개 집계표(중소기업기본통계·중소기업실태조사·소상공인실태조사·기업활동조사 등), 공공데이터포털 국민연금 가입 사업장 칸 집계(소득 수준 열). 대표자 속성은 NVIDIA Nemotron-Personas-Korea(CC BY 4.0)를 고쳐 옮긴 것입니다.</p>
+    <p>자세한 설명과 한계: <a href="https://github.com/syntab-kr/synthetic-firms-kr" rel="noopener">저장소 README</a></p>
+  </footer>
+</div>
+
+<script src="explorer_data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var DATA = Array.isArray(window.EXPLORER_DATA) ? window.EXPLORER_DATA : null;
+  var NOTICE = "가상 기업 · 실제 기업 아님";
+  var SOURCE = "출처: synthetic-firms-kr(가상 기업 자료, 통계 아님), CC BY 4.0";
+  var CEO_SOURCE = "대표자 속성 출처: NVIDIA Nemotron-Personas-Korea, CC BY 4.0";
+  var BLANK = "__blank__";
+  var BIG = { "중소기업 외": 1, "중기업 이상(합침)": 1 };
+  var SIZE_ORDER = ["소상공인", "소기업(소상공인 제외)", "중기업", "중기업 이상(합침)", "중소기업 외"];
+  var REGION_ORDER = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"];
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { sector: "", shown: [] };
+
+  /* 화면 색: 기억해 두되, 저장이 막힌 브라우저에서도 동작 */
+  function setTheme(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    $("themeBtn").textContent = t === "dark" ? "밝게" : "어둡게";
+    try { localStorage.setItem("explorer-theme", t); } catch (e) { /* 저장 못 해도 됨 */ }
+  }
+  var saved = null;
+  try { saved = localStorage.getItem("explorer-theme"); } catch (e) { saved = null; }
+  setTheme(saved === "dark" ? "dark" : "light");
+  $("themeBtn").addEventListener("click", function () {
+    setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  if (!DATA || !DATA.length) {
+    $("summary").textContent = "";
+    $("grid").innerHTML = '<div class="empty">자료 파일(explorer_data.js)을 찾지 못했습니다. 저장소의 docs 폴더에 index.html과 explorer_data.js가 함께 있어야 합니다.</div>';
+    ["dlCsv", "dlJson", "reseed"].forEach(function (id) { $(id).disabled = true; });
+    return;
+  }
+
+  /* 같은 씨앗이면 같은 수열(Mulberry32) */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffled(list, seed) {
+    var a = list.slice(), rng = mulberry32(seed);
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function dash(v) { return v ? v : "—"; }
+  function num(v) { return Number(v).toLocaleString("ko-KR"); }
+
+  /* 고르는 칸 채우기: 값은 자료에서 뽑고, 빈 값은 「(빈칸)」으로 */
+  function ordered(values, order) {
+    var seen = {}, out = [];
+    (order || []).forEach(function (v) { if (values.indexOf(v) >= 0 && !seen[v]) { seen[v] = 1; out.push(v); } });
+    values.forEach(function (v) { if (!seen[v]) { seen[v] = 1; out.push(v); } });
+    return out;
+  }
+  function fill(sel, key, rows, order) {
+    var keep = sel.value;
+    var vals = ordered(rows.map(function (r) { return r[key] || ""; }), order);
+    var html = '<option value="">전체</option>';
+    vals.forEach(function (v) {
+      html += v ? '<option value="' + esc(v) + '">' + esc(v) + "</option>" : '<option value="' + BLANK + '">(빈칸)</option>';
+    });
+    sel.innerHTML = html;
+    var ok = Array.prototype.some.call(sel.options, function (o) { return o.value === keep; });
+    sel.value = ok ? keep : "";
+  }
+  function bySector() { return DATA.filter(function (r) { return !state.sector || r.sector === state.sector; }); }
+  function fillAll() {
+    var rows = bySector();
+    fill($("fIndustry"), "industry", rows);
+    fill($("fSize"), "size", rows, SIZE_ORDER);
+    fill($("fRegion"), "region", rows, REGION_ORDER);
+    fill($("fLegal"), "legal", rows);
+    fill($("fRnd"), "rnd", rows);
+    fill($("fExport"), "export", rows);
+  }
+
+  function match(sel, v) { return !sel || (sel === BLANK ? !v : v === sel); }
+  function seedValue() {
+    var n = parseInt($("fSeed").value, 10);
+    return isNaN(n) ? 42 : (Math.abs(n) >>> 0);
+  }
+
+  function salesText(r) {
+    if (!r.sales) return BIG[r.size] ? "비움(큰 기업)" : "—";
+    var s = Number(r.sales), approx;
+    if (s >= 100) approx = "약 " + (s / 100).toLocaleString("ko-KR", { maximumFractionDigits: s >= 1000 ? 0 : 1 }) + "억 원";
+    else if (s > 0) approx = "약 " + num(s * 100) + "만 원";
+    else approx = "0원";
+    return num(s) + " 백만 원 (" + approx + ")";
+  }
+  function empText(r) {
+    if (r.emp) return num(r.emp) + "명" + (r.emp_band ? " (" + r.emp_band + ")" : "");
+    return r.emp_band ? "구간: " + r.emp_band : "—";
+  }
+  function ceoLines(c) {
+    var out = ["학력: " + dash(c.edu), "전공: " + dash(c.major), "혼인: " + dash(c.marital), "가구: " + dash(c.family), "취미: " + dash(c.hobby)];
+    if (c.job) out.push("직업 서술: " + c.job);
+    if (c.summary) out.push("요약: " + c.summary);
+    return out;
+  }
+  function introText(r) {
+    return "[" + NOTICE + "] " + r.id + " (" + r.region + " · " + r.industry + " · " + r.size + ")\n" + r.narrative + "\n" + SOURCE;
+  }
+  function promptText(r) {
+    var q = $("fQuestions").value.trim();
+    return [
+      "아래는 연습용으로 만든 가상 기업입니다(" + NOTICE + ").",
+      "",
+      "[가상 기업 소개]",
+      r.narrative,
+      "",
+      "[대표자 속성]",
+      ceoLines(r.ceo || {}).join("\n"),
+      "(글 속 지명·나이·건강 이야기는 원자료 가상 인물의 설정이며 이 가상 기업의 소재지나 대표 나이가 아닙니다.)",
+      "",
+      "[부탁]",
+      "이 가상 기업 대표의 입장에서 아래 설문 문항을 읽고, 헷갈리는 표현이나 답하기 어려운 부분을 짚어 주세요.",
+      "- 문항마다 (1) 어떻게 이해했는지 (2) 헷갈리거나 답하기 어려운 곳과 그 까닭 (3) 바꾸면 좋을 표현을 적어 주세요.",
+      "- 위 소개에 없는 사실(예: 수출 경험, 매출 변화)은 지어내지 말고 「소개에 없음」이라고 적어 주세요.",
+      "- 실제 응답을 만드는 것이 아니라 문항을 미리 점검하는 것입니다. 실제 응답자 사전 조사를 대신하지 않습니다.",
+      "",
+      "[설문 문항]",
+      q || "(여기에 점검할 설문 문항을 붙여 넣으세요)",
+      "",
+      SOURCE + " / " + CEO_SOURCE
+    ].join("\n");
+  }
+
+  function card(r, idx) {
+    var c = r.ceo || {};
+    var ceoHtml = '<dl class="attrs">' +
+      "<dt>학력</dt><dd>" + esc(dash(c.edu)) + "</dd><dt>전공</dt><dd>" + esc(dash(c.major)) + "</dd>" +
+      "<dt>혼인</dt><dd>" + esc(dash(c.marital)) + "</dd><dt>가구</dt><dd>" + esc(dash(c.family)) + "</dd>" +
+      "<dt>붙인 것</dt><dd>" + esc(dash(c.mode)) + "</dd></dl>" +
+      '<p class="ceo-text"><b>취미</b> ' + esc(dash(c.hobby)) + "</p>" +
+      (c.job ? '<p class="ceo-text"><b>직업 서술</b> ' + esc(c.job) + "</p>" : "") +
+      (c.summary ? '<p class="ceo-text"><b>요약</b> ' + esc(c.summary) + "</p>" : "") +
+      '<p class="ceo-note">글 속 시군구·나이·건강 이야기는 원자료 가상 인물의 설정이며 가상 기업의 소재지·대표 나이가 아닙니다. 출처: NVIDIA Nemotron-Personas-Korea, CC BY 4.0</p>';
+    return '<article class="card" aria-label="' + esc(r.id) + '">' +
+      '<div class="card-head"><span class="card-id">' + esc(r.id) + '</span>' +
+      '<span class="badge size">' + esc(r.size) + '</span><span class="badge">' + esc(r.region) + '</span>' +
+      '<span class="sector">' + esc(r.sector) + "</span></div>" +
+      '<dl class="attrs">' +
+      "<dt>업종</dt><dd>" + esc(r.industry) + "</dd>" +
+      "<dt>조직형태</dt><dd>" + esc(dash(r.legal)) + "</dd>" +
+      "<dt>종사자</dt><dd>" + esc(empText(r)) + "</dd>" +
+      "<dt>매출</dt><dd>" + esc(salesText(r)) + "</dd>" +
+      "<dt>업력</dt><dd>" + esc(dash(r.age)) + "</dd>" +
+      "<dt>연구개발</dt><dd>" + esc(dash(r.rnd)) + "</dd>" +
+      "<dt>수출</dt><dd>" + esc(dash(r.export)) + "</dd>" +
+      "<dt>소득 수준</dt><dd>" + esc(dash(r.income)) + "</dd></dl>" +
+      '<p class="narr">' + esc(r.narrative) + "</p>" +
+      '<details class="ceo"><summary>대표자 속성 보기</summary><div class="ceo-body">' + ceoHtml + "</div></details>" +
+      '<div class="card-foot"><button type="button" class="btn" data-copy="intro" data-i="' + idx + '">소개 글 복사</button>' +
+      '<button type="button" class="btn primary" data-copy="prompt" data-i="' + idx + '">LLM 프롬프트 복사</button></div>' +
+      "</article>";
+  }
+
+  function render() {
+    var q = $("fSearch").value.trim().toLowerCase();
+    var f = {
+      industry: $("fIndustry").value, size: $("fSize").value, region: $("fRegion").value,
+      legal: $("fLegal").value, rnd: $("fRnd").value, export: $("fExport").value
+    };
+    var onlyJob = $("fJob").value === "only";
+    var hit = bySector().filter(function (r) {
+      for (var k in f) { if (!match(f[k], r[k] || "")) return false; }
+      if (onlyJob && !(r.ceo && r.ceo.job)) return false;
+      if (q) {
+        var hay = (r.narrative + " " + r.industry + " " + r.id).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+    var cnt = $("fCount").value;
+    var m = cnt === "all" ? hit.length : Math.min(hit.length, parseInt(cnt, 10));
+    state.shown = shuffled(hit, seedValue()).slice(0, m);
+    $("summary").innerHTML = "조건에 맞는 가상 기업 <b>" + num(hit.length) + "곳</b> 가운데 <b>" + num(m) + "곳</b>을 보입니다(예시 묶음 전체 " + num(DATA.length) + "곳).";
+    $("grid").innerHTML = m ? state.shown.map(card).join("") : '<div class="empty">조건에 맞는 가상 기업이 없습니다. 조건을 넓혀 보십시오.</div>';
+    $("dlCsv").disabled = $("dlJson").disabled = !m;
+  }
+
+  /* 복사: 클립보드가 막히면 고른 글을 복사하는 옛 방법으로 */
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).catch(function () { return fallbackCopy(text); });
+    }
+    return new Promise(function (resolve) { fallbackCopy(text); resolve(); });
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    if (!ok) throw new Error("copy failed");
+  }
+  $("grid").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-copy]");
+    if (!b) return;
+    var r = state.shown[Number(b.getAttribute("data-i"))];
+    if (!r) return;
+    var isIntro = b.getAttribute("data-copy") === "intro";
+    var label = isIntro ? "소개 글 복사" : "LLM 프롬프트 복사";
+    var text = isIntro ? introText(r) : promptText(r);
+    copyText(text).then(function () {
+      b.textContent = "복사됨"; b.classList.add("done");
+    }, function () {
+      b.textContent = "복사 못 함";
+    }).then(function () {
+      setTimeout(function () { b.textContent = label; b.classList.remove("done"); }, 1500);
+    });
+  });
+
+  /* 받기: 엑셀에서 한글이 깨지지 않게 CSV 앞에 BOM */
+  var COLS = [
+    ["번호", "id"], ["업종구분", "sector"], ["시도", "region"], ["산업이름", "industry"], ["기업규모", "size"], ["조직형태", "legal"],
+    ["종사자수", "emp"], ["종사자규모", "emp_band"], ["매출액_백만원", "sales"], ["업력", "age"], ["연구개발_2024", "rnd"],
+    ["수출_2024", "export"], ["소득수준_연금고지액", "income"], ["서술", "narrative"]
+  ];
+  var CEO_COLS = [
+    ["대표자_붙인것", "mode"], ["대표자_학력", "edu"], ["대표자_전공", "major"], ["대표자_혼인", "marital"], ["대표자_가구", "family"],
+    ["대표자_취미", "hobby"], ["대표자_직업서술", "job"], ["대표자_요약", "summary"]
+  ];
+  function save(name, text, type) {
+    var blob = new Blob([text], { type: type });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function csvCell(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+  $("dlCsv").addEventListener("click", function () {
+    var head = COLS.concat(CEO_COLS).map(function (c) { return c[0]; }).concat(["주의"]);
+    var lines = [head.map(csvCell).join(",")];
+    state.shown.forEach(function (r) {
+      var row = COLS.map(function (c) { return r[c[1]]; })
+        .concat(CEO_COLS.map(function (c) { return (r.ceo || {})[c[1]]; }))
+        .concat([NOTICE + ". " + SOURCE + " / " + CEO_SOURCE]);
+      lines.push(row.map(csvCell).join(","));
+    });
+    save("virtual_firms_seed" + seedValue() + ".csv", String.fromCharCode(0xFEFF) + lines.join("\r\n") + "\r\n", "text/csv;charset=utf-8");
+  });
+  $("dlJson").addEventListener("click", function () {
+    var out = {
+      _notice: NOTICE + ". 가상 기업 자료이며 통계가 아닙니다. 예시 묶음은 업종을 고르게 뽑아 전체 기업의 구성 비율과 다릅니다.",
+      source: SOURCE, ceo_source: CEO_SOURCE, seed: seedValue(), count: state.shown.length, firms: state.shown
+    };
+    save("virtual_firms_seed" + seedValue() + ".json", JSON.stringify(out, null, 2) + "\n", "application/json;charset=utf-8");
+  });
+
+  /* 조건 바꾸기 */
+  Array.prototype.forEach.call($("sectorSeg").querySelectorAll("button"), function (b) {
+    b.addEventListener("click", function () {
+      state.sector = b.getAttribute("data-sector");
+      Array.prototype.forEach.call($("sectorSeg").querySelectorAll("button"), function (x) {
+        x.setAttribute("aria-pressed", x === b ? "true" : "false");
+      });
+      fillAll(); render();
+    });
+  });
+  ["fIndustry", "fSize", "fRegion", "fLegal", "fRnd", "fExport", "fJob", "fCount", "fSeed"].forEach(function (id) {
+    $(id).addEventListener("change", render);
+  });
+  $("fSearch").addEventListener("input", render);
+  $("fSeed").addEventListener("input", render);
+  $("reseed").addEventListener("click", function () {
+    $("fSeed").value = Math.floor(Math.random() * 100000);
+    render();
+  });
+
+  fillAll();
+  render();
+})();
+</script>
+</body>
+</html>

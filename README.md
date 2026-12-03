@@ -3,6 +3,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24652090.svg)](https://doi.org/10.5281/zenodo.24652090)
 [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Dataset-yellow)](https://huggingface.co/datasets/syntab-kr/synthetic-firms-kr)
 [![License: Code MIT | Data CC BY 4.0](https://img.shields.io/badge/License-Code%20MIT%20%7C%20Data%20CC%20BY%204.0-blue)](LICENSE-DATA.md)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/syntab-kr/synthetic-firms-kr/blob/main/examples/04_llm_survey_pretest.ipynb)
 
 공개된 국가승인통계(KOSIS)의 집계표로 만든 **한국 가상 기업 966,513곳**(제조업 611,107곳 + 전문·과학·기술 서비스업 355,406곳)과 **한국어 기업 서술·대표자 속성**입니다. 실제 기업을 조사한 자료나 실제 기업의 장부는 쓰지 않았습니다. 열 하나(`소득수준_연금고지액`)만은 공공데이터포털에 사업장별로 공개된 국민연금 가입 사업장 자료를 칸별로 센 비율로 만들었고, 표에서 알 수 없는 곳(큰 기업의 크기를 나누는 모양 등)에는 정해 넣은 숫자가 있습니다.
 실제 기업 자료를 쓸 수 없는 테스트 DB, 수업·표본설계 실습, 언어 모델(LLM)로 하는 설문 미리 시험에 쓸 수 있습니다.
@@ -84,10 +85,14 @@ print(df.shape)   # (611107, 22)
   from datasets import load_dataset
   ds = load_dataset("syntab-kr/synthetic-firms-kr", "manufacturing")
   ```
+- 설치 없이 브라우저에서 보려면 **가상 기업 탐색기**(https://syntab-kr.github.io/synthetic-firms-kr/)를 여십시오. 예시 280곳을 업종·규모·시도 등 조건으로 골라 서술과 대표자 속성을 보고, 소개 글·LLM 점검 프롬프트를 복사하고, 고른 결과를 CSV·JSON으로 받습니다. 저장소의 `docs/index.html`을 내려받아 바로 열어도 동작합니다(같은 폴더의 `explorer_data.js`가 함께 있어야 함).
 - 저장소를 받았다면 파이썬 표준 라이브러리만 쓰는 예제가 있습니다.
   - `python examples/01_load_and_summary.py`: 불러오기와 기업규모·시도별 수
   - `python examples/02_pick_example_firms.py 식료품 소상공인`: 교육자료·설문 시험용 예시 기업 고르기
   - `python examples/03_sampling_practice.py`: 층화 표본 뽑기와 가중치 연습
+  - `python examples/04_llm_survey_pretest.py --industry 식료품 --n 5`: 가상 기업 대표의 입장에서 설문 문항을 점검할 LLM 프롬프트 만들기(기본은 네트워크 호출 없음, `--out`으로 JSONL 저장)
+  - `examples/04_llm_survey_pretest.ipynb`: 같은 일을 Colab에서 바로(위 「Open In Colab」 배지). 마지막 API 셀은 선택
+  - `python examples/05_export_sqlite_json.py --limit 10000`: 시연용 SQLite DB와 JSON 샘플 만들기(빈 숫자 칸은 0이 아니라 NULL)
 - 영어 열 사전은 [docs/data_dictionary_en.md](docs/data_dictionary_en.md)입니다(R로 읽는 법 포함, R 코드는 시험하지 않았습니다).
 
 ---
@@ -121,7 +126,8 @@ print(df.shape)   # (611107, 22)
 | `data/sample_300_v2.csv` | 300 | 제조업 본판의 보기 300줄(앞 280줄과 큰 기업 줄 20줄) |
 | `data/SHA256SUMS.txt` | | 위 파일들의 지문 |
 | `src/` | | 만드는 스크립트(파이썬 표준 라이브러리만 씀)와 검증 스크립트. `src/kosis_raw/`는 재료로 쓴 KOSIS 집계표(공개 API로 받은 그대로), `src/datagokr/`는 국민연금 가입 사업장 자료에서 센 칸 집계(원자료는 싣지 않음), `src/읽은표_KOSIS_중소기업기본통계_2024.txt`는 KOSIS 화면에서 옮겨 적은 표 |
-| `examples/` | | 표준 라이브러리만 쓰는 예제 셋 |
+| `examples/` | | 표준 라이브러리만 쓰는 예제 다섯(01~05)과 Colab 노트북 하나(`04_llm_survey_pretest.ipynb`, pandas 사용) |
+| `docs/index.html` | | 가상 기업 탐색기(GitHub Pages 화면 한 장, 바깥 글꼴·프로그램을 불러오지 않음). 자료는 같은 폴더의 `docs/explorer_data.js`(예시 280곳과 대표자 280명 CSV를 옮긴 것) |
 | `docs/상세_안내.md` | | 열 설명, 서술, 단계별 검증 등급, 재료로 쓴 통계, 한계, 이용 조건(옛 README의 글 그대로) |
 | `docs/방법과_검증.md` | | 만든 방법, 견줘 본 것과 통과하지 못한 것, 해 보고 싣지 않은 것 |
 | `docs/data_dictionary_en.md` | | 영어 열 사전(Data dictionary in English) |
