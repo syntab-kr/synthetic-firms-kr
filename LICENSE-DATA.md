@@ -1,6 +1,6 @@
 # 자료의 이용 조건
 
-## 가상 기업 자료 (`data/`), 문서 (`README.md`, `docs/`), 칸 집계 (`src/datagokr/`)
+## 가상 기업 자료 (`data/`), 문서 (`README.md`, `CHANGELOG.md`, `docs/`), 칸 집계 (`src/datagokr/`)
 
 Creative Commons Attribution 4.0 International (CC BY 4.0).
 https://creativecommons.org/licenses/by/4.0/
