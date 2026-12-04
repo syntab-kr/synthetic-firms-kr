@@ -8,7 +8,7 @@
   ],
   "license": "cc-by-4.0",
   "access_right": "open",
-  "description": "Synthetic firm-level records generated from published aggregate tables of Korean official statistics (KOSIS): 611,107 manufacturing firms and 355,406 firms in professional, scientific and technical services (2024), with template-based Korean firm descriptions. Version 4.1 adds owner attributes for 280 example firms adapted from NVIDIA Nemotron-Personas-Korea (CC BY 4.0). Version 4.2 adds an experimental capital-size column for 54,213 manufacturing corporations with 10 or more employees. Not real firms and not statistics. Code MIT; data and documentation CC BY 4.0. See README.",
+  "description": "Synthetic firm-level records generated from published aggregate tables of Korean official statistics (KOSIS): 611,107 manufacturing firms and 355,406 firms in professional, scientific and technical services (2024), with template-based Korean firm descriptions. Version 4.1 adds owner attributes for 280 example firms adapted from NVIDIA Nemotron-Personas-Korea (CC BY 4.0). Version 4.2 adds an experimental capital-size column for 54,213 manufacturing corporations with 10 or more employees. Version 4.3 changes no data files; it reorganises the documentation and adds a browser explorer for the 280 example firms and examples for LLM survey pre-testing and SQLite/JSON export. Not real firms and not statistics. Code MIT; data and documentation CC BY 4.0. See README.",
   "keywords": [
     "synthetic data",
     "firm-level data",

@@ -97,7 +97,7 @@ def main():
     ap = argparse.ArgumentParser(description="가상 기업 대표의 입장에서 설문 문항을 미리 점검할 LLM 프롬프트를 만듭니다(기본은 네트워크 호출 없음).")
     ap.add_argument("--sector", choices=("all", "mfg", "scitech"), default="all", help="all=280곳, mfg=제조업 240곳, scitech=전문·과학·기술 40곳")
     ap.add_argument("--industry", default="", help="산업이름의 일부(예: 식료품, 연구개발)")
-    ap.add_argument("--size", default="", help="기업규모를 그대로(소상공인 / 소기업(소상공인 제외) / 중기업 / 중소기업 외)")
+    ap.add_argument("--size", default="", help="기업규모를 그대로(소상공인 / 소기업(소상공인 제외) / 중기업 / 중소기업 외). 본판에 있는 「중기업 이상(합침)」은 예시 280곳에 없어 주면 0곳이 나옴")
     ap.add_argument("--n", type=int, default=5, help="뽑을 가상 기업 수(기본 5)")
     ap.add_argument("--seed", type=int, default=42, help="씨앗(같으면 같은 기업이 뽑힘, 기본 42)")
     ap.add_argument("--question", action="append", default=None, help="점검할 문항. 여러 번 줄 수 있음(주면 기본 문항 대신 씀)")

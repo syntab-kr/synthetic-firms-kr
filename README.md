@@ -1,4 +1,4 @@
-# 가상 기업 자료: 한국 제조업 · 전문·과학·기술 서비스업 2024 (`synthetic-firms-kr` 4.2판)
+# 가상 기업 자료: 한국 제조업 · 전문·과학·기술 서비스업 2024 (`synthetic-firms-kr` 4.3판)
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24652090.svg)](https://doi.org/10.5281/zenodo.24652090)
 [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Dataset-yellow)](https://huggingface.co/datasets/syntab-kr/synthetic-firms-kr)
@@ -127,11 +127,11 @@ print(df.shape)   # (611107, 22)
 | `data/SHA256SUMS.txt` | | 위 파일들의 지문 |
 | `src/` | | 만드는 스크립트(파이썬 표준 라이브러리만 씀)와 검증 스크립트. `src/kosis_raw/`는 재료로 쓴 KOSIS 집계표(공개 API로 받은 그대로), `src/datagokr/`는 국민연금 가입 사업장 자료에서 센 칸 집계(원자료는 싣지 않음), `src/읽은표_KOSIS_중소기업기본통계_2024.txt`는 KOSIS 화면에서 옮겨 적은 표 |
 | `examples/` | | 표준 라이브러리만 쓰는 예제 다섯(01~05)과 Colab 노트북 하나(`04_llm_survey_pretest.ipynb`, pandas 사용) |
-| `docs/index.html` | | 가상 기업 탐색기(GitHub Pages 화면 한 장, 바깥 글꼴·프로그램을 불러오지 않음). 자료는 같은 폴더의 `docs/explorer_data.js`(예시 280곳과 대표자 280명 CSV를 옮긴 것) |
+| `docs/index.html` | | 가상 기업 탐색기(GitHub Pages 화면 한 장, 바깥 글꼴·프로그램을 불러오지 않음). 자료는 같은 폴더의 `docs/explorer_data.js`(예시 280곳과 대표자 280명 CSV를 옮긴 것), 링크 미리보기 그림은 `docs/og_preview.png` |
 | `docs/상세_안내.md` | | 열 설명, 서술, 단계별 검증 등급, 재료로 쓴 통계, 한계, 이용 조건(옛 README의 글 그대로) |
 | `docs/방법과_검증.md` | | 만든 방법, 견줘 본 것과 통과하지 못한 것, 해 보고 싣지 않은 것 |
 | `docs/data_dictionary_en.md` | | 영어 열 사전(Data dictionary in English) |
-| `CHANGELOG.md` | | 판마다 바뀐 것(판 2.0 ~ 4.2, 1판과 견준 표 포함) |
+| `CHANGELOG.md` | | 판마다 바뀐 것(판 2.0 ~ 4.3, 1판과 견준 표 포함) |
 | `CITATION.cff` | | 인용 정보(깃허브의 「Cite this repository」) |
 | `LICENSE`, `LICENSE-DATA.md` | | 이용 조건(코드 MIT, 가상 기업 자료·문서·`src/datagokr/` 칸 집계 CC BY 4.0, KOSIS 표는 별도) |
 
@@ -139,8 +139,8 @@ print(df.shape)   # (611107, 22)
 
 ## 더 자세한 설명은 어디에 있나요
 
-- **[docs/상세_안내.md](docs/상세_안내.md)**: 4.2판까지 이 README에 있던 열 설명(본판·실험 열 파일), 서술, 단계별 검증 등급, 1판의 열에 대한 설명, 어떻게 만들었나, 재료로 쓴 통계, 맞춘 것·견줘 본 것·확인하지 못한 것, 한계, 이용 조건과 출처 표시를 글자 그대로 옮겼습니다. 영어 열 사전([docs/data_dictionary_en.md](docs/data_dictionary_en.md))은 「한국어 README가 기준 문서」라고 적고 있는데, 그 기준이 되는 자세한 설명(한계, 검증 등급, 검증하지 못한 열)은 이 README에서 `docs/상세_안내.md`로 이어집니다.
-- **[CHANGELOG.md](CHANGELOG.md)**: 판 2.0 ~ 4.2에서 바뀐 것과 이전 판 파일이 있는 커밋, 판 번호 규칙.
+- **[docs/상세_안내.md](docs/상세_안내.md)**: 열 설명(본판·실험 열 파일), 서술, 단계별 검증 등급, 1판의 열에 대한 설명, 어떻게 만들었나, 재료로 쓴 통계, 맞춘 것·견줘 본 것·확인하지 못한 것, 한계, 이용 조건과 출처 표시. 4.2판까지 이 README에 있던 글을 그대로 옮겼습니다. 영어 열 사전이 「기준 문서」라고 부르는 한국어 설명은 이 README와 이 문서를 함께 가리킵니다.
+- **[CHANGELOG.md](CHANGELOG.md)**: 판 2.0 ~ 4.3에서 바뀐 것과 이전 판 파일이 있는 커밋, 판 번호 규칙.
 - **[docs/방법과_검증.md](docs/방법과_검증.md)**: 만든 방법, 미리 정한 잣대와 결과, 통과하지 못한 것, 어느 열 짝을 서로 무관하게 뽑았는지(12-1), 해 보고 싣지 않은 것.
 
 ---
@@ -236,7 +236,7 @@ python step28.py s6
 ## 인용과 출처 표시
 
 - 인용은 저장소 오른쪽의 「Cite this repository」(`CITATION.cff`)나 Zenodo의 인용 번호 https://doi.org/10.5281/zenodo.24652090 (모든 판을 아우르는 번호, 판마다 따로 번호가 있음)를 쓰십시오.
-- 쓰실 때의 표기 예: 「synthetic-firms-kr 4.2, syntab-kr, https://github.com/syntab-kr/synthetic-firms-kr, CC BY 4.0. 가상 기업 자료이며 통계가 아님. 재료로 쓴 자료: KOSIS 국가통계포털의 중소기업기본통계·중소기업실태조사·소상공인실태조사(중소벤처기업부), 기업활동조사·전국사업체조사·기업생멸행정통계·광업제조업조사(국가데이터처), 중소기업경기전망조사(중소기업중앙회), 공공데이터포털의 국민연금 가입 사업장 내역(국민연금공단), 2026-11 조회.」 고쳐 쓰셨다면 고쳤다는 것도 함께 적어 주십시오.
+- 쓰실 때의 표기 예: 「synthetic-firms-kr 4.3, syntab-kr, https://github.com/syntab-kr/synthetic-firms-kr, CC BY 4.0. 가상 기업 자료이며 통계가 아님. 재료로 쓴 자료: KOSIS 국가통계포털의 중소기업기본통계·중소기업실태조사·소상공인실태조사(중소벤처기업부), 기업활동조사·전국사업체조사·기업생멸행정통계·광업제조업조사(국가데이터처), 중소기업경기전망조사(중소기업중앙회), 공공데이터포털의 국민연금 가입 사업장 내역(국민연금공단), 2026-11 조회.」 고쳐 쓰셨다면 고쳤다는 것도 함께 적어 주십시오.
 - `data/persona_examples_ceo_280.csv`를 쓰실 때는 NVIDIA 「Nemotron-Personas-Korea」(CC BY 4.0)의 출처도 함께 밝혀 주십시오.
 - 이용 조건 전체(KOSIS 원표의 이용지침, 국민연금 칸 집계의 출처 표시 포함)는 [docs/상세_안내.md](docs/상세_안내.md)의 「이용 조건과 출처 표시」, [LICENSE](LICENSE), [LICENSE-DATA.md](LICENSE-DATA.md)에 있습니다.
 

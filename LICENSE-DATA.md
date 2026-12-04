@@ -1,11 +1,11 @@
 # 자료의 이용 조건
 
-## 가상 기업 자료 (`data/`, `docs/explorer_data.js`), 문서 (`README.md`, `CHANGELOG.md`, `docs/`의 `.md`), 칸 집계 (`src/datagokr/`)
+## 가상 기업 자료 (`data/`, `docs/explorer_data.js`), 문서 (`README.md`, `CHANGELOG.md`, `docs/`의 `.md`), 그림 (`docs/og_preview.png`), 칸 집계 (`src/datagokr/`)
 
 Creative Commons Attribution 4.0 International (CC BY 4.0).
 https://creativecommons.org/licenses/by/4.0/
 
-`docs/explorer_data.js`는 가상 기업 탐색기(`docs/index.html`)가 읽도록 `data/persona_examples_by_industry_240.csv`, `data/persona_examples_scitech_40.csv`, `data/persona_examples_ceo_280.csv`(예시 280곳과 대표자 280명)를 웹 화면용으로 옮긴 파일입니다. 값은 CSV와 같고, 이 파일에도 CC BY 4.0과 아래 Nemotron-Personas-Korea의 출처 표시가 똑같이 적용됩니다.
+`docs/explorer_data.js`는 가상 기업 탐색기(`docs/index.html`)가 읽도록 `data/persona_examples_by_industry_240.csv`, `data/persona_examples_scitech_40.csv`, `data/persona_examples_ceo_280.csv`(예시 280곳과 대표자 280명)를 웹 화면용으로 옮긴 파일입니다. 값은 CSV와 같고, 이 파일에도 CC BY 4.0과 아래 Nemotron-Personas-Korea의 출처 표시가 똑같이 적용됩니다. `docs/og_preview.png`는 탐색기 주소를 붙였을 때 보이는 링크 미리보기 그림이며, 이 저장소가 만든 것입니다.
 
 출처를 밝히면 자유롭게 쓰고, 고치고, 다시 나눌 수 있습니다. CC BY 4.0에 따라 고쳐 쓰셨다면 고쳤다는 것도 밝혀 주십시오. 이 자료가 **가상의 기업**이며 통계 수치를 그대로 옮긴 것이 아니라는 점도 함께 밝혀 주시기를 부탁드립니다(이용 조건에 더하는 제한은 아닙니다).
 
