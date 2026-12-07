@@ -2,7 +2,36 @@
 
 [← README로 돌아가기](README.md) · [상세 안내](docs/상세_안내.md) · [방법과 검증](docs/방법과_검증.md)
 
-> 「판 4.3」 절은 이 파일에 처음 쓴 것입니다. 그 아래(판 4.2 이전) 본문은 4.2판까지 README에 있던 「판 ○○에서 바뀐 것」을 글자 그대로 옮긴 것입니다. 본문이 「아래 「파일」」, 「아래 「열 설명 — 실험 열 파일」」, 「아래 「단계별 검증 등급」」처럼 가리키는 절은 이제 이 파일이 아니라 [README](README.md)(파일, 공개 파일의 합계, 다시 만드는 법)와 [docs/상세_안내.md](docs/상세_안내.md)(열 설명, 서술, 단계별 검증 등급, 한계)에 있습니다. 본문의 백틱 경로(`docs/…`, `data/…`, `src/…`)는 저장소 맨 위를 기준으로 한 것입니다.
+> 「판 4.5」 · 「판 4.4」 · 「판 4.3」 절은 이 파일에 처음 쓴 것입니다. 그 아래(판 4.2 이전) 본문은 4.2판까지 README에 있던 「판 ○○에서 바뀐 것」을 글자 그대로 옮긴 것입니다. 본문이 「아래 「파일」」, 「아래 「열 설명 — 실험 열 파일」」, 「아래 「단계별 검증 등급」」처럼 가리키는 절은 이제 이 파일이 아니라 [README](README.md)(파일, 공개 파일의 합계, 다시 만드는 법)와 [docs/상세_안내.md](docs/상세_안내.md)(열 설명, 서술, 단계별 검증 등급, 한계)에 있습니다. 본문의 백틱 경로(`docs/…`, `data/…`, `src/…`)는 저장소 맨 위를 기준으로 한 것입니다.
+
+## 판 4.5 (2026-12-07)에서 바뀐 것
+
+- **있던 자료 파일의 값은 바뀌지 않았습니다.** 실험 열 파일 하나를 더했고 그 밖의 `data/` 파일은 4.4판과 같습니다(`data/SHA256SUMS.txt`에는 새 파일의 줄이 더해짐). 열만 더했으므로 작은 번호(4.4 → 4.5)를 올렸습니다.
+- `data/synthetic_firms_kr_mfg_2024_v4_scenario_exposure_experimental.csv.gz`(611,107줄): **시나리오 노출 실험 열(예측 아님)**. 열은 `번호`, `수위탁_실험`, `내연차부품노출_실험`, `시도업종입지계수_실험`입니다. 대기업 부진의 협력업체 파급, 내연차에서 전기차로의 전환, 지역 산업 집중이라는 세 경로에 대해 어떤 가상 기업이 어느 자리에 있는지 붙인 꼬리표이며, 충격을 넣은 결과 값이나 폐업 표시는 없습니다. 입지계수는 지역 집중의 정도일 뿐 다른 업종과의 거래 관계를 뜻하지 않습니다.
+  - 재료: 중소기업실태조사 2024(중소벤처기업부)의 KOSIS 표 `DT_G26019`(수·위탁 거래 유형) · `DT_G26021`(1순위 위탁기업 규모: 대기업 / 중소기업 두 칸) · `DT_G26022`(모기업 의존도, 열로 만들지 않고 문서에만 적음), 광업제조업조사 2024(국가데이터처)의 `DT_1FJY1109`(산업소분류 × 종사자 규모 기업체수) · `DT_1FS1101`(시도 × 산업 종사자수, 10명 이상 사업체).
+  - 대상과 빈칸: 수위탁 열은 기업규모가 「소기업(소상공인 제외)」 · 「중기업」인 64,486줄에만, 내연차 열은 그 가운데 자동차(중분류 30) · 종사자 10명 이상인 3,271줄에만 값이 있습니다. 입지계수는 586,736줄에 값이 있고, 업종 미상 · 표의 비밀(X) 칸 · 표에 없는 칸은 빈칸입니다. 빈칸은 「수급기업 아님」이나 「노출 아님」이 아니라 대상 밖입니다.
+  - 만든 법: 수위탁 열은 업종 × 규모 칸마다 실태조사 표의 수급기업 몫에 맞춰 정확한 개수로 뽑았고, 「1순위 위탁기업이 대기업인가」는 제조업 전체의 소 · 중기업 두 값(19.0% · 34.7%)을 모든 업종에 똑같이 넣은 **가정**입니다. 내연차 열은 종사자 규모 구간마다 신품 부품 몫에 맞춰 뽑았고(그래서 구간에 따라 몫이 다름), 그 가운데 47%를 「내연 노출」로 뽑았습니다. 입지계수는 뽑지 않고 시도 × 업종으로 정해지는 계산값입니다. 씨앗은 59입니다.
+  - 등급: 수급기업 몫 · 소분류 몫은 칸 분포 맞춤(같은 표에 다시 댄 자기검사라 검증이 아님), 입지계수는 공표표 계산, **1순위 대기업 몫을 모든 업종에 넣은 것과 내연 노출 몫 47%는 검증 없음(가정, 47%는 2021년 업계 실태조사 보도자료의 값)**. 다른 열과의 관계도 검증하지 않았고, 경로를 과거 사건으로 시험하지 않았습니다.
+  - 자세한 규칙 · 관문 · 규칙에 없던 처리 · 열로 만들지 않은 숫자 · 한계: `docs/방법과_검증.md` 15절.
+- `src/`: 만드는 코드 `step59_exposure.py`(공개 저장소의 `data/` 압축 파일을 바로 읽음, 표준 라이브러리만)와 재료 표 `kosis_raw/S59_*.json`을 더했습니다.
+- README · `docs/상세_안내.md` · 영어 열 사전 · 인용 정보에 새 파일과 열을 적었습니다.
+
+*Version 4.5 adds one experimental column file (`*_v4_scenario_exposure_experimental.csv.gz`) for manufacturing with three scenario exposure tags. `수위탁_실험`: whether a small or medium firm (64,486 rows) is a subcontracting supplier, fitted per industry x size cell to the SME Survey 2024, and whether its largest-supply contracting (parent) firm is large or an SME, using one manufacturing-wide share per size class for all industries (an assumption). `내연차부품노출_실험`: for motor-vehicle firms with 10 or more employees among those rows (3,271), whether the firm makes new parts (share by employment size band, Mining and Manufacturing Survey 2024) and, if so, exposure to the internal-combustion powertrain (47% of new-parts makers, an assumption taken from a 2021 industry survey). `시도업종입지계수_실험`: employment location quotient of the firm's province x industry division (denominator: manufacturing employment; establishments with 10 or more employees), computed, not drawn. Blank means outside the target rows, not "no". These are exposure tags, not forecasts: no shocked outcomes or closure flags; unvalidated beyond self-checks against the source tables, relations with other columns untested, and the paths were not tested against past events. No existing data values changed. Methods section 15.*
+
+## 판 4.4 (2026-12-07)에서 바뀐 것
+
+- **있던 자료 파일의 값은 바뀌지 않았습니다.** 실험 열 파일 둘을 더했고 그 밖의 `data/` 파일은 4.3판과 같습니다(`data/SHA256SUMS.txt`에는 새 두 파일의 줄이 더해짐). 열만 더했으므로 작은 번호(4.3 → 4.4)를 올렸습니다.
+- `data/synthetic_firms_kr_mfg_2024_v4_oneperson_experimental.csv.gz`(611,107줄), `data/synthetic_firms_kr_scitech_2024_v4_oneperson_experimental.csv.gz`(355,406줄): **1인 창조기업 실험 열**. 열은 `번호`, `1인창조_적용후보`(예 / 아니오), `1인창조_첫매출기간_실험`(5구간), `1인창조_주요거래처_실험`(4보기)이고, 본판과 `번호`로 잇습니다.
+  - 재료: 1인 창조기업 실태조사(중소벤처기업부 · 창업진흥원, 2025년 호. 조사 기준일 2024-12-31, 모집단 틀은 2023-12-31 기준 기업통계등록부)의 KOSIS 표 `DT_2024_A034`(창업 후 첫 매출까지 걸린 기간) · `DT_2024_A053`(주요 거래처 1순위)의 업종 줄 「제조업」 · 「전문 과학 및 기술 서비스업」.
+  - 대상: 종사자 1명이고 1인 창조기업 업종인 기업(제조업은 중분류 12 · 19 · 24 뺌, 중분류 「미상」 12,045곳은 넣음), 개인 · 법인 모두. 제조업 307,241곳, 전문·과학·기술 250,070곳. 법에서 말하는 1인 창조기업이라는 뜻이 아니라 근사입니다. 조사의 모집단(업종 줄 사례수 245,976곳 · 129,614곳)보다 크고, 조사 모집단 틀은 본판보다 한 해 앞입니다.
+  - 만든 법: 업종 줄의 분포에서 기업마다 따로 뽑았습니다(「번호 + 열 이름」의 해시, 업력 「1년 이하」는 첫 매출 「1년 이상」을 뽑지 않음). 업종 대분류와 이 업력 규칙(R10) 말고는 두 열이 서로, 그리고 다른 열과 무관합니다.
+  - 등급: **검증 없음.** 뽑은 결과가 표의 분포와 맞는지(R10을 반영한 기대 분포와의 업종 줄 최대 차 0.12%p)만 보았고, 같은 표에 다시 댄 것이라 검증이 아닙니다.
+  - 자세한 규칙과 한계: `docs/방법과_검증.md` 14절.
+- `src/`: 만드는 코드 `step53_attach.py`(공개 저장소의 `data/` 압축 파일을 바로 읽음)와 재료 표 `kosis_raw/값_1인창조_A034.json` · `값_1인창조_A053.json`을 더했습니다.
+- `docs/방법과_검증.md`: 14절을 더하고, 13-2 「해 보고 싣지 않은 것」에 제조업 법인 재무 줄을 더했습니다(만들어 보았으나 안전 검사나 표 대조를 통과하지 못해 싣지 않음).
+- README · `docs/상세_안내.md` · 영어 열 사전 · 인용 정보에 새 파일과 열을 적었습니다.
+
+*Version 4.4 adds two experimental column files (`*_v4_oneperson_experimental.csv.gz`) with two columns drawn from the published industry-level KOSIS tables of the One-person Creative Enterprise Survey (2025 edition; survey reference date 2024-12-31, population frame the 2023-12-31 business register): time to first sales and main customer type. They are filled only for firms with one person engaged (종사자 1명) in the industries the survey covers, including 12,045 manufacturing firms whose division is unknown. This is an approximation, not legal status, and covers more firms than the survey population. Values are drawn per firm from the industry-level distribution, independently of all other columns except the industry section and one rule (firms aged 1 year or less never get "1 year or more"). Unvalidated: the only check compares the draws with the same tables. No existing data values changed.*
 
 ## 판 4.3 (2026-12-04)에서 바뀐 것
 
