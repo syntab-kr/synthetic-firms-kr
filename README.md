@@ -93,6 +93,7 @@ print(df.shape)   # (611107, 22)
   - `python examples/04_llm_survey_pretest.py --industry 식료품 --n 5`: 가상 기업 대표의 입장에서 설문 문항을 점검할 LLM 프롬프트 만들기(기본은 네트워크 호출 없음, `--out`으로 JSONL 저장)
   - `examples/04_llm_survey_pretest.ipynb`: 같은 일을 Colab에서 바로(위 「Open In Colab」 배지). 마지막 API 셀은 선택
   - `python examples/05_export_sqlite_json.py --limit 10000`: 시연용 SQLite DB와 JSON 샘플 만들기(빈 숫자 칸은 0이 아니라 NULL)
+  - `examples/06_quickstart_pandas.ipynb`: pandas로 본판을 불러와 빈칸 · 분포를 보고 실험 열을 `번호`로 붙이는 시작 노트북(Kaggle에서는 압축이 풀린 `.csv`를, 이 저장소에서는 `data/`의 `.csv.gz`를 읽음)
 - 영어 열 사전은 [docs/data_dictionary_en.md](docs/data_dictionary_en.md)입니다(R로 읽는 법 포함, R 코드는 시험하지 않았습니다).
 
 ---
