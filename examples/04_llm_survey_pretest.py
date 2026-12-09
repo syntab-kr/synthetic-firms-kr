@@ -5,7 +5,9 @@
   python examples/04_llm_survey_pretest.py
   python examples/04_llm_survey_pretest.py --sector mfg --industry 식료품 --size 소상공인 --n 5 --seed 42
   python examples/04_llm_survey_pretest.py --question "귀사는 올해 정책자금을 신청하셨습니까?" --out prompts.jsonl
+  python examples/04_llm_survey_pretest.py --format table --n 2
   (--question은 여러 번 줄 수 있고, 주면 기본 문항 셋 대신 씁니다)
+  --format: both(기본) = 속성 표 + 서술 + 대표자 속성 / table = 속성 표만 / narrative = 서술 + 대표자 속성(4.5판까지의 방식)
 선택: --call-openai-compat 를 주고 환경 변수 OPENAI_BASE_URL, OPENAI_MODEL, OPENAI_API_KEY 셋이 모두 있을 때만
 OpenAI 호환 주소(/chat/completions)로 보냅니다. 내 PC의 Ollama라면 OPENAI_BASE_URL=http://localhost:11434/v1 ,
 키는 아무 글자나 넣으면 됩니다. 남의 서비스로 보낼 때는 그 서비스의 요금과 이용 조건을 먼저 확인하십시오.
@@ -28,13 +30,23 @@ DEFAULT_QUESTIONS = [
 SYSTEM = (
     "당신은 설문 문항을 미리 점검하는 일을 돕습니다. 사용자가 주는 가상 기업(실제 기업이 아님)의 대표가 되었다고 생각하고 "
     "문항을 읽은 뒤, 헷갈리는 표현이나 답하기 어려운 부분을 짚어 주십시오. 실제 응답을 만드는 것이 아니라 문항을 점검하는 것입니다. "
-    "가상 기업 소개에 없는 사실(예: 수출 경험, 매출 변화, 정책자금을 받은 적)은 지어내지 말고 「소개에 없음」이라고 적으십시오."
+    "가상 기업 소개(속성 표 · 서술)에 없는 사실(예: 수출 경험, 매출 변화, 정책자금을 받은 적)은 지어내지 말고 「소개에 없음」이라고 적으십시오. "
+    "문항 자체의 결함과, 이 기업이 그 문항에 해당하지 않는 경우를 구분해 적으십시오."
 )
 CAUTIONS = [
     "① 서술의 속성 대부분은 칸 비율대로 서로 무관하게 뽑은 값입니다. 모델이 우연한 속성 조합에 그럴듯한 이유를 지어 붙일 수 있습니다.",
     "② 서술에 없는 사실(예: 수출 경험)을 모델이 지어내 답했다면, 그 답은 문항이 분명하다는 근거가 되지 않습니다.",
     "③ 모델의 답은 나이·성별에 대한 흔한 생각을 따르기 쉽고, 실제 응답자에게 하는 사전 조사나 인지 면접을 대신하지 않습니다.",
+    "④ 긴 서술만 주거나 결함 여부를 한 가지로만 물으면, 모델이 「소개에 없는 정보」나 「이 기업은 해당 없음」을 문항 결함으로 잘못 잡기 쉽습니다. "
+    "속성 표(--format both 또는 table)를 함께 주고 「문항 자체 결함」과 「해당 없음 · 분기 필요」를 따로 적게 하십시오.",
+    "⑤ 다문항 설문으로 해 본 작은 추가 측정에서는 둘을 나눠 물으면 멀쩡한 문항을 결함으로 잡는 일은 줄었지만 일반 문항 결함도 덜 잡았고, "
+    "숫자 보기의 구간 틈(예: 0~1억 원 구간 누락)은 어느 방식도 짚지 못했습니다. 기업 소개 없이 문항 결함을 먼저 점검하고, "
+    "경계 가상 기업(1인 · 내수 · 창업 초기 등)으로 분기 막힘을 따로 보며, 숫자 구간은 사람이나 코드로 직접 대조하십시오.",
 ]
+TABLE = [("업종구분", "업종구분"), ("시도", "시도"), ("산업이름", "산업(중분류)"), ("기업규모", "기업규모"), ("조직형태", "조직형태"),
+         ("종사자수", "종사자 수(명)"), ("종사자규모", "종사자 규모 구간"), ("매출액_백만원", "매출액(백만 원)"), ("업력", "업력"),
+         ("연구개발_2024", "연구개발(2024)"), ("수출_2024", "수출(2024)"), ("소득수준_연금고지액", "소득 수준(연금 고지액 기준)")]
+BLANK = "(해당 규모·대상 아님 — 미배정)"   # 빈칸은 「없음 · 아니오」가 아님
 SOURCE = "출처: synthetic-firms-kr(가상 기업 자료, 통계 아님) CC BY 4.0 / 대표자 속성: NVIDIA Nemotron-Personas-Korea CC BY 4.0"
 
 
@@ -59,9 +71,18 @@ def load(sector):
     return rows
 
 
-def describe(r):
+def table(r):
+    lines = ["[가상 기업 속성 표] 번호 %s (가상 기업 · 실제 기업 아님)" % r["번호"]]
+    for key, label in TABLE:
+        lines.append("- %s: %s" % (label, r.get(key) or BLANK))
+    return "\n".join(lines)
+
+
+def describe(r, fmt="both"):
+    if fmt == "table":
+        return table(r)
     c = r["대표자"]
-    lines = ["[가상 기업 소개] 번호 %s (가상 기업 · 실제 기업 아님)" % r["번호"], r["서술"], "", "[대표자 속성]"]
+    lines = ([table(r), ""] if fmt == "both" else []) + ["[가상 기업 소개] 번호 %s (가상 기업 · 실제 기업 아님)" % r["번호"], r["서술"], "", "[대표자 속성]"]
     for key, label in (("대표자_학력", "학력"), ("대표자_전공", "전공"), ("대표자_혼인", "혼인"), ("대표자_가구", "가구"), ("대표자_취미", "취미")):
         lines.append("- %s: %s" % (label, c.get(key) or "(없음)"))
     if c.get("대표자_직업서술"):
@@ -72,14 +93,15 @@ def describe(r):
     return "\n".join(lines)
 
 
-def make_user(r, questions):
+def make_user(r, questions, fmt="both"):
     qs = "\n".join("%d. %s" % (i + 1, q) for i, q in enumerate(questions))
-    return (describe(r) + "\n\n[점검할 설문 문항]\n" + qs + "\n\n[부탁]\n"
-            "이 가상 기업 대표의 입장에서 위 설문 문항을 읽고, 헷갈리는 표현이나 답하기 어려운 부분을 짚어 주십시오.\n"
-            "문항마다 다음 세 가지를 적어 주십시오.\n"
-            "(1) 이 대표라면 문항을 어떻게 이해할지\n"
-            "(2) 헷갈리거나 답하기 어려운 곳과 그 까닭(소개에 없는 사실이 필요하면 「소개에 없음」)\n"
-            "(3) 바꾸면 좋을 표현")
+    return (describe(r, fmt) + "\n\n[점검할 설문 문항]\n" + qs + "\n\n[부탁]\n"
+            "이 가상 기업 대표의 입장에서 위 설문 문항을 읽고, 문항마다 다음 네 가지를 나눠 적어 주십시오.\n"
+            "(1) 이 대표라면 문항을 어떻게 이해하고 답할지(소개에 없는 사실은 지어내지 말고 「소개에 없음」)\n"
+            "(2) [문항 자체 결함] 표현이 모호하거나 보기가 겹치거나 단위·계산이 어긋나는 등 문항 자체를 고쳐야 할 문제\n"
+            "(3) [해당 없음 · 분기 필요] 문항 자체는 분명하지만 이 가상 기업의 조건(예: 1인 기업, 내수 기업, 창업 초기)에서는 "
+            "답할 수 없어 건너뛰기(분기)나 「해당 없음」 보기가 필요한 부분\n"
+            "(4) 바꾸면 좋을 표현이나 분기 규칙 제안")
 
 
 def call_openai_compat(messages):
@@ -101,6 +123,8 @@ def main():
     ap.add_argument("--n", type=int, default=5, help="뽑을 가상 기업 수(기본 5)")
     ap.add_argument("--seed", type=int, default=42, help="씨앗(같으면 같은 기업이 뽑힘, 기본 42)")
     ap.add_argument("--question", action="append", default=None, help="점검할 문항. 여러 번 줄 수 있음(주면 기본 문항 대신 씀)")
+    ap.add_argument("--format", choices=("both", "table", "narrative"), default="both",
+                    help="both=속성 표 + 서술 + 대표자 속성(기본), table=속성 표만, narrative=서술 + 대표자 속성(예전 방식)")
     ap.add_argument("--out", default="", help="프롬프트를 JSONL 파일로 저장할 경로")
     ap.add_argument("--call-openai-compat", action="store_true",
                     help="환경 변수 OPENAI_BASE_URL, OPENAI_MODEL, OPENAI_API_KEY가 모두 있을 때만 OpenAI 호환 주소로 보냄")
@@ -119,9 +143,9 @@ def main():
 
     records = []
     for r in picked:
-        messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": make_user(r, questions)}]
+        messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": make_user(r, questions, a.format)}]
         records.append({"번호": r["번호"], "업종구분": r["업종구분"], "시도": r["시도"], "산업이름": r["산업이름"],
-                        "기업규모": r["기업규모"], "messages": messages, "_notice": "가상 기업 · 실제 기업 아님. " + SOURCE})
+                        "기업규모": r["기업규모"], "형식": a.format, "messages": messages, "_notice": "가상 기업 · 실제 기업 아님. " + SOURCE})
 
     if a.call_openai_compat:
         need = [k for k in ("OPENAI_BASE_URL", "OPENAI_MODEL", "OPENAI_API_KEY") if not os.environ.get(k)]
@@ -161,7 +185,7 @@ def main():
 
 
 def print_cautions():
-    print("\n언어 모델로 시험할 때 알아 둘 세 가지")
+    print("\n언어 모델로 시험할 때 알아 둘 다섯 가지")
     for line in CAUTIONS:
         print("  " + line)
     print("  " + SOURCE)

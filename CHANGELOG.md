@@ -2,7 +2,22 @@
 
 [← README로 돌아가기](README.md) · [상세 안내](docs/상세_안내.md) · [방법과 검증](docs/방법과_검증.md)
 
-> 「판 4.5」 · 「판 4.4」 · 「판 4.3」 절은 이 파일에 처음 쓴 것입니다. 그 아래(판 4.2 이전) 본문은 4.2판까지 README에 있던 「판 ○○에서 바뀐 것」을 글자 그대로 옮긴 것입니다. 본문이 「아래 「파일」」, 「아래 「열 설명 — 실험 열 파일」」, 「아래 「단계별 검증 등급」」처럼 가리키는 절은 이제 이 파일이 아니라 [README](README.md)(파일, 공개 파일의 합계, 다시 만드는 법)와 [docs/상세_안내.md](docs/상세_안내.md)(열 설명, 서술, 단계별 검증 등급, 한계)에 있습니다. 본문의 백틱 경로(`docs/…`, `data/…`, `src/…`)는 저장소 맨 위를 기준으로 한 것입니다.
+> 「판 4.6」 · 「판 4.5」 · 「판 4.4」 · 「판 4.3」 절은 이 파일에 처음 쓴 것입니다. 그 아래(판 4.2 이전) 본문은 4.2판까지 README에 있던 「판 ○○에서 바뀐 것」을 글자 그대로 옮긴 것입니다. 본문이 「아래 「파일」」, 「아래 「열 설명 — 실험 열 파일」」, 「아래 「단계별 검증 등급」」처럼 가리키는 절은 이제 이 파일이 아니라 [README](README.md)(파일, 공개 파일의 합계, 다시 만드는 법)와 [docs/상세_안내.md](docs/상세_안내.md)(열 설명, 서술, 단계별 검증 등급, 한계)에 있습니다. 본문의 백틱 경로(`docs/…`, `data/…`, `src/…`)는 저장소 맨 위를 기준으로 한 것입니다.
+
+## 판 4.6 (2026-12-09)에서 바뀐 것
+
+- **있던 자료 파일의 값은 바뀌지 않았습니다.** 실험 열 파일 하나를 더했고 그 밖의 `data/` 파일 13개는 4.5판과 지문까지 같습니다(`data/SHA256SUMS.txt`에는 새 파일의 줄이 더해짐). 열만 더했으므로 작은 번호(4.5 → 4.6)를 올렸습니다.
+- `data/synthetic_firms_kr_mfg_2024_v4_industry_recovery_experimental.csv.gz`(611,107줄): **업종 미상 복원 실험 열**. 열은 `번호`, `복원_산업중분류_실험`, `복원_산업이름_실험`, `복원_구분`입니다.
+  - 까닭: 본판은 시도 × 중분류의 규모 칸(기업 수 · 종사자 · 매출)이 둘 이상 가려진 업종을 만들지 않고 「미상」으로 모았습니다. 그래서 원표가 시도 × 중분류의 전체 기업 수는 공표했는데도 「미상」으로 간 기업이 있었습니다(제조업 57개 칸, 17,804곳 — 「미상」 21,556곳의 82.6%).
+  - 만든 법: 그 57개 칸의 기업 수만큼 「미상」 줄에 업종을 되돌려 붙였습니다(칸 오차 0). 규모 묶음(소기업 쪽 · 중기업 이상 쪽)마다 원표에 공표된 세부 규모 값이 허락하는 범위 안에서 개수를 나눴고, 칸 안에서 어느 기업을 고를지는 크기 순위 + 무작위(씨앗 73)입니다. 원표가 전체 기업 수를 가린(*) 13개 칸의 몫 3,752곳은 세부 칸으로 역산하지 않고 「미상」으로 두었습니다.
+  - 결과: 시도 × 중분류 분포와 원표의 거리 2.91%p → 0.00%p, 업종 「미상」 비중 3.53% → 0.61%.
+  - 등급: 공표 합계 맞춤(같은 표에 맞춘 자기검사라 검증이 아님). 칸 안 배정은 실험입니다. 본판의 성향 열 · 실험 열은 원래 「미상」 묶음으로 뽑혔으므로, 복원한 업종과 그 열들의 관계를 분석하지 마십시오.
+  - 자세한 규칙 · 관문 · 한계: `docs/방법과_검증.md` 16-1절.
+- `src/`: 만드는 코드 `step73_unmask_industry.py`(관문이 하나라도 어긋나면 결과를 남기지 않음)와 자동 품질 성적표 `scorecard.py`를 더했습니다. 성적표가 쓰는 업력별 매출 · 종사자 표 `kosis_raw/BR11_C007.json` · `BR11_B007.json`도 실어, 이제 `src/kosis_raw/` · `src/datagokr/`만으로 성적표의 모든 표를 읽습니다.
+- 문서 바로잡음: `docs/방법과_검증.md` 10-4절(소상공인인데 종사자가 10명 이상인 줄의 까닭 — 원표에도 그런 기업이 공표돼 있음), 12-1절(업력 × 매출 · 종사자 표가 중소기업기본통계에 있었음). README에 성별 두 열을 섞어 쓰지 말라는 줄을 더했습니다.
+- `examples/04_llm_survey_pretest.py`: `--format`(both = 속성 표 + 서술 + 대표자, 기본 / table / narrative = 예전 방식)을 더하고, 부탁을 「이해 · 문항 자체 결함 · 해당 없음(분기 필요) · 고칠 표현」 네 칸으로 나눴습니다. 다문항 설문으로 해 본 작은 추가 측정 결과(나눠 물으면 오탐은 줄지만 일반 결함 감지도 약해지고, 숫자 구간 틈은 놓치기 쉬움)를 「주의할 점」 ⑤와 `docs/방법과_검증.md` 16-2절에 적었습니다. Colab 노트북 `04_llm_survey_pretest.ipynb`(`FORMAT` 설정)와 가상 기업 탐색기 `docs/index.html`의 프롬프트 복사도 같은 속성 표 + 네 칸 부탁으로 맞췄고, 탐색기의 판 표지를 4.6으로 올렸습니다.
+
+*Version 4.6 adds one experimental column file (`*_v4_industry_recovery_experimental.csv.gz`) for manufacturing that restores an industry division to 17,804 of the 21,556 firms whose division was "unknown" (미상) in the main file. The main file had pooled a province x division as unknown whenever two or more of its size cells were suppressed, even when KOSIS published the province x division firm total; for those 57 cells the restored column matches the published firm counts exactly (province x division distance 2.91 → 0.00 percentage points; unknown share 3.53% → 0.61%). Size-group counts stay within the bounds set by the published size cells, and which firm goes to which division within a cell is experimental (size rank plus noise, seed 73). The 3,752 firms belonging to the 13 province x division cells whose firm total is suppressed (*) stay unknown; suppressed cells are not back-calculated. Other columns were drawn within the unknown pool, so do not analyse relations between the restored division and them. Also new: `src/step73_unmask_industry.py`, an automatic quality scorecard `src/scorecard.py` that reads only `data/`, `src/kosis_raw/` and `src/datagokr/` (the age-by-sales and age-by-employment tables BR11_C007/B007 are now included), corrections to methods sections 10-4 and 12-1, and a `--format` option with a four-part request in `examples/04_llm_survey_pretest.py`; the Colab notebook and the browser explorer (`docs/index.html`) now copy the same attribute table and four-part request, and a small follow-up measurement (splitting "item defect" from "not applicable" cut false alarms but also general defect detection, and missed gaps in numeric answer bands) is noted as a fifth caution. No existing data values changed. Methods section 16.*
 
 ## 판 4.5 (2026-12-07)에서 바뀐 것
 
